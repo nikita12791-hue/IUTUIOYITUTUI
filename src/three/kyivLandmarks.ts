@@ -1457,7 +1457,7 @@ export function buildKyivLandmarks(
   buildPodilHouse(-14.5, 77.5, 9.5, 13.5, 10.5, 2, 'both');
   buildPodilHouse(-14.5, 100.5, 9.5, 14.0, 12, 0, 'both');
   buildPodilHouse(-14.5, 113.5, 9.5, 12.2, 11.5, 3, 'both');
-  buildPodilHouse(-14.5, 136, 9.5, 13.2, 11.5, 1, 'both');
+  // (-14.5, 136) cleared for Auto Service & Car Wash
   buildPodilHouse(-14.5, 148.5, 9.5, 15.0, 11.5, 2, 'both');
   buildPodilHouse(-14.5, 172, 9.5, 12.8, 11.5, 0, 'both');
   buildPodilHouse(-14.5, 184.5, 9.5, 14.4, 11.5, 3, 'both');

@@ -19,8 +19,9 @@ export interface NightClubAndEventsController {
   dispose: () => void;
 }
 
-const NIGHT_CLUB_POS = new THREE.Vector3(14.5, 0, 166);
-const CLUB_BAR_WORLD = new THREE.Vector3(14.5 - 9.2, 0, 166 + 1.0);
+const NIGHT_CLUB_POS = new THREE.Vector3(52.5, 0, 42.0);
+// Club is rotated +Math.PI/2 around Y so local (-9.2, 0, 1.0) maps to (+1.0, 0, +9.2)
+const CLUB_BAR_WORLD = new THREE.Vector3(52.5 + 1.0, 0, 42.0 + 9.2);
 
 const MUSICIAN_SPOTS = [
   { x: 18.2, y: 0, z: 6.4, yaw: -Math.PI * 0.45, color: 0xb91c1c, hat: 0x1e293b }, // Poshtova Plaza
@@ -67,8 +68,38 @@ export function buildNightClubAndLivingEvents(
   // =========================================================================
   // 1. GRAND NIGHT CLUB «ПОДІЛ BEAT» (26 x 24 x 8.4m walk-in megaclub!)
   // =========================================================================
+  // Waterfront Pier Deck over Dnipro (x: 33.0..68.0, z: 26.0..58.0, top y = 0.0)
+  const pierDeckMat = track(
+    new THREE.MeshStandardMaterial({ color: 0x1e2436, roughness: 0.72, metalness: 0.2 }),
+  );
+  const pierEdgeMat = track(
+    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.6 }),
+  );
+  const pierSlab = new THREE.Mesh(track(new THREE.BoxGeometry(35.0, 0.52, 32.0)), pierDeckMat);
+  pierSlab.position.set(50.5, -0.26, 42.0);
+  pierSlab.receiveShadow = true;
+  root.add(pierSlab);
+
+  const pilingGeo = track(new THREE.CylinderGeometry(0.45, 0.52, 2.8, 10));
+  for (const px of [38.0, 46.5, 55.0, 63.5, 67.2]) {
+    for (const pz of [26.8, 57.2]) {
+      const piling = new THREE.Mesh(pilingGeo, pierEdgeMat);
+      piling.position.set(px, -1.65, pz);
+      root.add(piling);
+    }
+  }
+  // Perimeter rails on North/South/East edges (West edge x=33.0 stays wide open to Naberezhna!)
+  const railN = new THREE.Mesh(track(new THREE.BoxGeometry(34.6, 1.05, 0.2)), pierEdgeMat);
+  railN.position.set(50.7, 0.52, 26.15);
+  const railS = new THREE.Mesh(track(new THREE.BoxGeometry(34.6, 1.05, 0.2)), pierEdgeMat);
+  railS.position.set(50.7, 0.52, 57.85);
+  const railE = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 1.05, 31.8)), pierEdgeMat);
+  railE.position.set(67.85, 0.52, 42.0);
+  root.add(railN, railS, railE);
+
   const club = new THREE.Group();
   club.position.copy(NIGHT_CLUB_POS);
+  club.rotation.y = Math.PI * 0.5; // Wide entrance (-Z local) faces West (-X world) toward Naberezhna!
 
   const darkWallMat = track(
     new THREE.MeshStandardMaterial({ color: 0x0f1021, roughness: 0.48, metalness: 0.35 }),
@@ -87,9 +118,9 @@ export function buildNightClubAndLivingEvents(
   const neonAmberMat = track(new THREE.MeshBasicMaterial({ color: 0xffb703 }));
   const neonPurpleMat = track(new THREE.MeshBasicMaterial({ color: 0xa855f7 }));
 
-  // Wide marble-dark foundation plinth (26 x 24m)
-  const base = new THREE.Mesh(track(new THREE.BoxGeometry(26.4, 0.22, 24.4)), metalTrimMat);
-  base.position.set(0, 0.11, 0);
+  // Wide marble-dark foundation plinth flush with pier deck (26 x 24m)
+  const base = new THREE.Mesh(track(new THREE.BoxGeometry(26.4, 0.16, 24.4)), metalTrimMat);
+  base.position.set(0, -0.02, 0);
   base.receiveShadow = true;
   club.add(base);
 

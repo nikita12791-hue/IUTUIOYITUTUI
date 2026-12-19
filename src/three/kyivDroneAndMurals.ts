@@ -11,7 +11,7 @@ export interface DroneAndMuralsController {
   dispose: () => void;
 }
 
-const GRAFFITI_WALL_POS = new THREE.Vector3(-9.5, 0, 54);
+const GRAFFITI_WALL_POS = new THREE.Vector3(41.5, 0, 27.2);
 const DRONE_CENTER = new THREE.Vector3(92, 46, 0);
 
 function sampleTextPoints(text: string, count: number): Array<[number, number]> {
@@ -236,15 +236,15 @@ export function buildDroneShowAndMurals(scene: THREE.Scene): DroneAndMuralsContr
   }
 
   // =========================================================================
-  // 3. INTERACTIVE GRAFFITI WALL (x: -9.5, z: 54 facing east)
+  // 3. INTERACTIVE GRAFFITI WALL (on Night Club Waterfront Pier north edge, facing south)
   // =========================================================================
   const wallMat = track(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.92 }));
-  const wall = new THREE.Mesh(track(new THREE.BoxGeometry(0.6, 4.4, 12.2)), wallMat);
+  const wall = new THREE.Mesh(track(new THREE.BoxGeometry(12.2, 4.4, 0.6)), wallMat);
   wall.position.set(GRAFFITI_WALL_POS.x, 2.2, GRAFFITI_WALL_POS.z);
   wall.castShadow = true;
   wall.receiveShadow = true;
   const wallCap = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.75, 0.22, 12.4)),
+    track(new THREE.BoxGeometry(12.4, 0.22, 0.75)),
     track(new THREE.MeshStandardMaterial({ color: 0xeef5fc, roughness: 0.9 })),
   );
   wallCap.position.set(GRAFFITI_WALL_POS.x, 4.5, GRAFFITI_WALL_POS.z);
@@ -255,8 +255,7 @@ export function buildDroneShowAndMurals(scene: THREE.Scene): DroneAndMuralsContr
     track(new THREE.PlaneGeometry(4.6, 1.9)),
     track(new THREE.MeshBasicMaterial({ map: wallHeaderTex, transparent: true, side: THREE.DoubleSide })),
   );
-  wallHeader.position.set(GRAFFITI_WALL_POS.x + 0.34, 3.3, GRAFFITI_WALL_POS.z);
-  wallHeader.rotation.y = Math.PI * 0.5;
+  wallHeader.position.set(GRAFFITI_WALL_POS.x, 3.3, GRAFFITI_WALL_POS.z + 0.34);
   root.add(wallHeader);
 
   const seenGraffitiIds = new Set<string>();
@@ -297,11 +296,11 @@ export function buildDroneShowAndMurals(scene: THREE.Scene): DroneAndMuralsContr
       Math.hypot(pos.x - GRAFFITI_WALL_POS.x, pos.z - GRAFFITI_WALL_POS.z) < 9.5 &&
       Math.abs(pos.y) < 5.0,
     getGraffitiWallAnchor: () => ({
-      x: GRAFFITI_WALL_POS.x + 0.34,
+      x: GRAFFITI_WALL_POS.x + (Math.random() - 0.5) * 8.2,
       y: 1.55 + Math.random() * 1.45,
-      z: GRAFFITI_WALL_POS.z + (Math.random() - 0.5) * 8.2,
-      normalX: 1,
-      normalZ: 0,
+      z: GRAFFITI_WALL_POS.z + 0.34,
+      normalX: 0,
+      normalZ: 1,
     }),
     addGraffitiDecal,
     update: (dt, elapsed) => {

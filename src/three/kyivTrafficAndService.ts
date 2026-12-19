@@ -17,7 +17,7 @@ export interface TrafficAndServiceController {
   dispose: () => void;
 }
 
-const SERVICE_POS = new THREE.Vector3(-13.5, 0, 136);
+const SERVICE_POS = new THREE.Vector3(-14.5, 0, 136);
 
 function makeSignTexture(title: string, subtitle: string, accent: string): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -197,18 +197,18 @@ export function buildTrafficAndService(scene: THREE.Scene): TrafficAndServiceCon
   const srv = new THREE.Group();
   srv.position.copy(SERVICE_POS);
 
-  const srvFloor = new THREE.Mesh(track(new THREE.BoxGeometry(14.5, 0.16, 13.0)), metalMat);
-  srvFloor.position.set(0, 0.08, 0);
+  const srvFloor = new THREE.Mesh(track(new THREE.BoxGeometry(13.4, 0.14, 13.0)), metalMat);
+  srvFloor.position.set(0, 0.04, 0);
   srvFloor.receiveShadow = true;
-  const backW = new THREE.Mesh(track(new THREE.BoxGeometry(14.2, 5.2, 0.4)), darkMat);
+  const backW = new THREE.Mesh(track(new THREE.BoxGeometry(13.2, 5.2, 0.4)), darkMat);
   backW.position.set(0, 2.7, 6.2);
   const sideL = new THREE.Mesh(track(new THREE.BoxGeometry(0.4, 5.2, 12.4)), darkMat);
-  sideL.position.set(-7.0, 2.7, 0);
+  sideL.position.set(-6.4, 2.7, 0);
   const sideR = new THREE.Mesh(track(new THREE.BoxGeometry(0.4, 5.2, 12.4)), darkMat);
-  sideR.position.set(7.0, 2.7, 0);
-  const roof = new THREE.Mesh(track(new THREE.BoxGeometry(14.8, 0.5, 13.2)), metalMat);
+  sideR.position.set(6.4, 2.7, 0);
+  const roof = new THREE.Mesh(track(new THREE.BoxGeometry(13.6, 0.5, 13.2)), metalMat);
   roof.position.set(0, 5.45, 0);
-  const roofSnow = new THREE.Mesh(track(new THREE.BoxGeometry(14.5, 0.18, 12.9)), snowMat);
+  const roofSnow = new THREE.Mesh(track(new THREE.BoxGeometry(13.4, 0.18, 12.9)), snowMat);
   roofSnow.position.set(0, 5.79, 0);
   srv.add(srvFloor, backW, sideL, sideR, roof, roofSnow);
 

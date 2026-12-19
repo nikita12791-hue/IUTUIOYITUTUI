@@ -142,7 +142,7 @@ export const LANDMARKS: LandmarkPoint[] = [
   { id: 'metro_vasylkivska', label: 'Метро Васильківська', position: [-66.4, 4.5, -784.0], yaw: Math.PI * 0.5 },
   { id: 'comfort_town', label: 'ЖК «Комфорт Таун»', position: [300.0, 0.08, -258.0], yaw: 0 },
   { id: 'respublika_park', label: 'ТРЦ «Respublika Park»', position: [-198.0, 0.1, -809.0], yaw: Math.PI * 0.5 },
-  { id: 'night_club', label: 'Нічний клуб «Поділ Beat»', position: [14.5, 0.08, 152.0], yaw: Math.PI },
+  { id: 'night_club', label: 'Нічний клуб «Поділ Beat»', position: [37.0, 0.08, 42.0], yaw: -Math.PI * 0.5 },
 ];
 
 const NEW_METRO_STATIONS: Array<{
@@ -578,6 +578,11 @@ export function groundHeightAt(x: number, z: number, currentY = 0): number {
 
   // Helipad «Київ Sky» Waterfront Pier off Naberezhna (x: 33.4..48.2, z: -86.2..-73.8, top y = 0)
   if (x >= 33.4 && x <= 48.2 && z >= -86.2 && z <= -73.8 && currentY > -1.2) {
+    return 0;
+  }
+
+  // Night Club «Поділ Beat» Waterfront Pier off Naberezhna (x: 32.6..68.0, z: 26.0..58.0, top y = 0)
+  if (x >= 32.6 && x <= 68.0 && z >= 26.0 && z <= 58.0 && currentY > -1.2) {
     return 0;
   }
 
@@ -1983,6 +1988,10 @@ export function getZoneInfo(
   if (x >= 33.4 && x <= 45.2 && z >= -58.5 && z <= -49.5) {
     return { name: 'Набережна · Пам’ятник засновникам Києва', elevation, atWork: false, inInterior: false, onBankRooftop: false };
   }
+  if (x >= 33.0 && x <= 68.0 && z >= 26.0 && z <= 58.0) {
+    const insideClub = x >= 40.8 && x <= 64.2 && z >= 29.4 && z <= 54.6;
+    return { name: 'Нічний клуб «Поділ Beat» · Пірс на Дніпрі', elevation, atWork: false, inInterior: insideClub, onBankRooftop: false };
+  }
   if (z <= -250 && x >= -46 && x <= 32) {
     return { name: 'Хрещатик · Бессарабський квартал', elevation, atWork: false, inInterior: false, onBankRooftop: false };
   }
@@ -2191,6 +2200,7 @@ export function resolvePlayerCollisions(
         (x >= -25.4 && x <= -20.6 && z >= -183.5 && z <= -171.5));
 
     const onHelipadPier = currentY > -1.2 && x >= 32.8 && x <= 48.2 && z >= -86.2 && z <= -73.8;
+    const onNightClubPier = currentY > -1.2 && x >= 32.6 && x <= 68.0 && z >= 26.0 && z <= 58.0;
     const onTvTowerUpperDeck =
       currentY >= 44.0 && Math.hypot(x + 175.0, z - 355.0) <= 8.0;
     const onZhulianyMetro =
@@ -2536,6 +2546,9 @@ export function resolvePlayerCollisions(
     } else if (onFoundersPier) {
       x = THREE.MathUtils.clamp(x, 31.8, 44.8);
       z = THREE.MathUtils.clamp(z, -58.0, -50.0);
+    } else if (onNightClubPier) {
+      x = THREE.MathUtils.clamp(x, 31.8, 67.2);
+      z = THREE.MathUtils.clamp(z, 26.6, 57.4);
     } else if (onRiverPortArea) {
       if (x < 45.8) {
         x = THREE.MathUtils.clamp(x, 31.8, 46.0);
@@ -2640,6 +2653,7 @@ export function resolvePlayerCollisions(
         (z >= -36.0 && z <= -30.0 && x > 32.0) ||
         (z >= -58.5 && z <= -49.5 && x > 32.0) ||
         (z >= -86.2 && z <= -73.8 && x > 32.0) ||
+        (z >= 26.0 && z <= 58.0 && x > 32.0) ||
         (z >= 9.0 && z <= 17.5 && x > 32.0) ||
         (z >= 108.0 && z <= 115.0 && x > 32.0) ||
         (z >= 159.0 && z <= 169.5 && x > 32.0) ||
@@ -3328,7 +3342,8 @@ export function buildWorldTerrain(
     { cz: -42.8, len: 12.8 },
     { cz: -29.0, len: 2.0 },
     { cz: -3.0, len: 10.0 },
-    { cz: 67.5, len: 83.0 },
+    { cz: 22.0, len: 8.0 },
+    { cz: 83.5, len: 51.0 },
     { cz: 137.25, len: 44.5 },
     { cz: 189.5, len: 22.0 },
     { cz: 315.5, len: 196.0 },
