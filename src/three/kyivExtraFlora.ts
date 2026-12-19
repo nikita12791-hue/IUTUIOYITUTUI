@@ -29,23 +29,26 @@ export function buildKyivExtraFlora(scene: THREE.Scene): KyivExtraFloraControlle
   // 1) Ring of lush trees & shrubs framing the Roller Coaster Plaza & ТРЦ «Respublika Park»
   for (let i = 0; i < 16; i++) {
     const t = i / 15;
-    pineSpots.push([-376 + t * 84, 0.08, -856, 1.05 + (i % 3) * 0.2]);
-    pineSpots.push([-376 + t * 84, 0.08, -762, 1.0 + ((i + 1) % 3) * 0.22]);
+    pineSpots.push([-376 + t * 80, 0.08, -856, 1.05 + (i % 3) * 0.2]);
+    pineSpots.push([-376 + t * 80, 0.08, -762, 1.0 + ((i + 1) % 3) * 0.22]);
     if (i % 2 === 0) {
-      bushSpots.push([-372 + t * 76, 0.08, -851, 0.9 + (i % 3) * 0.15]);
-      bushSpots.push([-372 + t * 76, 0.08, -767, 0.95 + (i % 2) * 0.2]);
+      bushSpots.push([-372 + t * 72, 0.08, -851, 0.9 + (i % 3) * 0.15]);
+      bushSpots.push([-372 + t * 72, 0.08, -767, 0.95 + (i % 2) * 0.2]);
     }
   }
   for (let z = -846; z <= -772; z += 12) {
     pineSpots.push([-382, 0.08, z, 1.15 + (Math.abs(z) % 4) * 0.1]);
-    birchSpots.push([-292, 0.08, z, 0.95 + (Math.abs(z) % 3) * 0.12]);
+    // Keep birches strictly west of the connecting road (x <= -296) and clear of the coaster stairs opening!
+    if (z < -820 || z > -798) {
+      birchSpots.push([-296.5, 0.08, z, 0.95 + (Math.abs(z) % 3) * 0.12]);
+    }
   }
-  // Planters right along the Respublika <-> Coaster walkway & Mall East Entrance
+  // Planters framing the Respublika <-> Coaster crosswalk & Mall East Entrance (strictly clear of rpWestAve!)
   for (const [px, pz] of [
     [-294, -802],
     [-294, -816],
-    [-286, -802],
-    [-286, -816],
+    [-280, -802],
+    [-280, -816],
     [-204, -801],
     [-204, -817],
     [-196, -801],

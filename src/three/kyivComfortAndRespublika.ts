@@ -399,52 +399,53 @@ export function buildComfortAndRespublika(
   const rpX = RESPUBLIKA_CENTER_X; // -245
   const rpZ = RESPUBLIKA_CENTER_Z; // -809
 
-  // Ground apron + parking lot + connecting boulevard to Nastya's ЖК (x: -204..-172)
+  // Ground apron + parking lot + connecting boulevard to Nastya's ЖК (distinct Y heights to prevent any z-fighting!)
   const rpPlaza = new THREE.Mesh(track(new THREE.BoxGeometry(92, 0.18, 86)), mats.marbleFloorMat);
-  rpPlaza.position.set(rpX, 0.0, rpZ);
+  rpPlaza.position.set(rpX, 0.0, rpZ); // top y = 0.090
   rpPlaza.receiveShadow = true;
   const rpBoulevard = new THREE.Mesh(track(new THREE.BoxGeometry(36, 0.16, 18)), asphaltMat);
-  rpBoulevard.position.set(-188, 0.02, -809);
+  rpBoulevard.position.set(-188, 0.014, -809); // top y = 0.094 (under rpBypassNS)
   rpBoulevard.receiveShadow = true;
   const rpCross = new THREE.Mesh(track(new THREE.BoxGeometry(36, 0.14, 7.6)), mats.marbleFloorMat);
-  rpCross.position.set(-188, 0.04, -809);
+  rpCross.position.set(-188, 0.06, -809); // top y = 0.130 (clean above roads & sidewalks)
   rpCross.receiveShadow = true;
   root.add(rpPlaza, rpBoulevard, rpCross);
 
   // Subtle emerald walkway edge trims flanking the crosswalk between ЖК «Веселка» West Gate & mall entrance
   const edgeTrimEN = new THREE.Mesh(track(new THREE.BoxGeometry(17, 0.06, 0.28)), neonEmeraldMat);
-  edgeTrimEN.position.set(-178.5, 0.12, -805.1);
+  edgeTrimEN.position.set(-178.5, 0.14, -805.1);
   const edgeTrimES = edgeTrimEN.clone();
   edgeTrimES.position.z = -812.9;
   const edgeTrimWN = new THREE.Mesh(track(new THREE.BoxGeometry(10, 0.06, 0.28)), neonEmeraldMat);
-  edgeTrimWN.position.set(-206, 0.12, -805.1);
+  edgeTrimWN.position.set(-206, 0.14, -805.1);
   const edgeTrimWS = edgeTrimWN.clone();
   edgeTrimWS.position.z = -812.9;
   root.add(edgeTrimEN, edgeTrimES, edgeTrimWN, edgeTrimWS);
 
-  // Outer city bypass road connecting Ocean Plaza / northConn (x=-126, z=-742) around ЖК «Веселка» straight to Respublika Park & Roller Coaster Plaza!
+  // Outer city bypass roads: cleanly trimmed at intersections & strictly separated Y tops (zero z-fighting!)
   const rpBypassEW = new THREE.Mesh(track(new THREE.BoxGeometry(220, 0.16, 12)), asphaltMat);
-  rpBypassEW.position.set(-230, 0.02, -742);
+  rpBypassEW.position.set(-230, 0.02, -742); // top y = 0.100, z: -748..-736
   rpBypassEW.receiveShadow = true;
-  const rpBypassNS = new THREE.Mesh(track(new THREE.BoxGeometry(12, 0.16, 132)), asphaltMat);
-  rpBypassNS.position.set(-194, 0.02, -802);
+  const rpBypassNS = new THREE.Mesh(track(new THREE.BoxGeometry(12, 0.16, 114.5)), asphaltMat);
+  rpBypassNS.position.set(-194, 0.026, -805.25); // top y = 0.106, z: -862.5..-748 (trimmed clear of EW & South)
   rpBypassNS.receiveShadow = true;
   const rpBypassSidewalkEW = new THREE.Mesh(track(new THREE.BoxGeometry(216, 0.14, 3.2)), mats.marbleFloorMat);
-  rpBypassSidewalkEW.position.set(-230, 0.04, -749.2);
+  rpBypassSidewalkEW.position.set(-230, 0.048, -749.2); // top y = 0.118, z: -750.8..-747.6
   rpBypassSidewalkEW.receiveShadow = true;
-  const rpBypassSidewalkNS = new THREE.Mesh(track(new THREE.BoxGeometry(3.2, 0.14, 124)), mats.marbleFloorMat);
-  rpBypassSidewalkNS.position.set(-186.6, 0.04, -802);
+  const rpBypassSidewalkNS = new THREE.Mesh(track(new THREE.BoxGeometry(3.2, 0.14, 111.7)), mats.marbleFloorMat);
+  rpBypassSidewalkNS.position.set(-186.6, 0.054, -806.65); // top y = 0.124, z: -862.5..-750.8 (zero overlap with EW sidewalk!)
   rpBypassSidewalkNS.receiveShadow = true;
-  // West avenue connecting north bypass (z=-742) to south Holosiiv boulevard (z=-868) between Respublika & Roller Coaster
-  const rpWestAve = new THREE.Mesh(track(new THREE.BoxGeometry(10, 0.16, 130)), asphaltMat);
-  rpWestAve.position.set(-290, 0.02, -805);
+  // West avenue shifted cleanly east of Roller Coaster arch/stairs (x: -289.5..-281.5, clear of coaster x<=-292.9 & mall x>=-278!)
+  const rpWestAve = new THREE.Mesh(track(new THREE.BoxGeometry(8.0, 0.16, 114.5)), asphaltMat);
+  rpWestAve.position.set(-285.5, 0.026, -805.25); // top y = 0.106, z: -862.5..-748
   rpWestAve.receiveShadow = true;
+  // Pedestrian marble crosswalk cleanly spanning from Respublika west side (-278) over rpWestAve straight to Coaster arch (-293.5)
   const rpCoasterLink = new THREE.Mesh(track(new THREE.BoxGeometry(16, 0.15, 9.2)), mats.marbleFloorMat);
-  rpCoasterLink.position.set(-292.5, 0.05, -809);
+  rpCoasterLink.position.set(-286.0, 0.061, -809); // top y = 0.136
   rpCoasterLink.receiveShadow = true;
-  // South edge bypass link connecting Respublika west avenue (-290) to south boulevard (-184)
-  const rpSouthLink = new THREE.Mesh(track(new THREE.BoxGeometry(118, 0.16, 11)), asphaltMat);
-  rpSouthLink.position.set(-237, 0.02, -868);
+  // South edge bypass link meeting southBlvd flush at x=-184 (no overlap with southBlvd!)
+  const rpSouthLink = new THREE.Mesh(track(new THREE.BoxGeometry(112, 0.16, 11)), asphaltMat);
+  rpSouthLink.position.set(-240, 0.018, -868); // top y = 0.098, x: -296..-184
   rpSouthLink.receiveShadow = true;
   root.add(rpBypassEW, rpBypassNS, rpBypassSidewalkEW, rpBypassSidewalkNS, rpWestAve, rpCoasterLink, rpSouthLink);
 

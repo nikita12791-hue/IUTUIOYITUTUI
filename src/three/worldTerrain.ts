@@ -3393,14 +3393,14 @@ export function buildWorldTerrain(
     { cz: -390.0, len: 8.0 }, // south of Paton Bridge (opens z: -386..-370)
     { cz: -331.0, len: 78.0 }, // north of Paton Bridge to -292
     { cz: -254.5, len: 47.0 },
-    { cz: -192.0, len: 18.0 },
+    { cz: -191.5, len: 17.0 }, // clears Lypky promenade curb (-210..-201)
     { cz: -124.75, len: 76.5 },
     { cz: -66.15, len: 14.7 },
-    { cz: -42.8, len: 12.8 },
-    { cz: -29.0, len: 2.0 },
+    { cz: -43.0, len: 12.4 }, // clears south ice ramp (-36.5..-29.5)
+    { cz: -28.65, len: 1.3 }, // clears south ice ramp edge
     { cz: -3.0, len: 10.0 },
     { cz: 37.5, len: 23.0 },
-    { cz: 84.0, len: 50.0 },
+    { cz: 83.25, len: 48.5 }, // clears north ice ramp (108..115)
     { cz: 137.25, len: 44.5 },
     { cz: 189.5, len: 22.0 },
     { cz: 288.5, len: 142.0 }, // stops south of Podilsk-Voskresensky Bridge (opens z: 359.5..376.5)
