@@ -142,7 +142,8 @@ export const LANDMARKS: LandmarkPoint[] = [
   { id: 'metro_vasylkivska', label: 'Метро Васильківська', position: [-66.4, 4.5, -784.0], yaw: Math.PI * 0.5 },
   { id: 'comfort_town', label: 'ЖК «Комфорт Таун»', position: [300.0, 0.08, -258.0], yaw: 0 },
   { id: 'respublika_park', label: 'ТРЦ «Respublika Park»', position: [-198.0, 0.1, -809.0], yaw: Math.PI * 0.5 },
-  { id: 'night_club', label: 'Нічний клуб «Поділ Beat»', position: [37.0, 0.08, 42.0], yaw: -Math.PI * 0.5 },
+  { id: 'roller_coaster', label: 'Американські гірки «Kyiv Loop»', position: [-291.5, 0.1, -809.0], yaw: Math.PI * 0.5 },
+  { id: 'night_club', label: 'Нічний клуб «Поділ Beat»', position: [61.0, 0.08, 44.0], yaw: -Math.PI * 0.5 },
 ];
 
 const NEW_METRO_STATIONS: Array<{
@@ -178,8 +179,8 @@ export function venetianBridgeHeightAt(z: number): number {
 }
 
 export function groundHeightAt(x: number, z: number, currentY = 0): number {
-  // Pedestrian Bridge across the Dnieper (x: 33.0..149.2, z: 2.0..8.0)
-  if (x >= 33.0 && x <= 149.2 && z >= 2.0 && z <= 8.0 && currentY > -1.0) {
+  // Pedestrian Bridge across the Dnieper (x: 32.4..149.8, z: 1.9..8.1)
+  if (x >= 32.4 && x <= 149.8 && z >= 1.9 && z <= 8.1 && currentY > -1.0) {
     return bridgeHeightAt(x);
   }
 
@@ -308,9 +309,17 @@ export function groundHeightAt(x: number, z: number, currentY = 0): number {
   if (currentY < 10.0 && x >= -278.0 && x <= -212.0 && z >= -836.0 && z <= -782.0) {
     return 0.22;
   }
+  // Roller Coaster «Kyiv Loop» boarding stairs (east x: -293.0 -> -300.9, z: -812.6..-805.4) & station platform (x: -308.1..-300.9, z: -822..-796, y=3.08)
+  if (currentY < 10.0 && z >= -812.6 && z <= -805.4 && x <= -292.6 && x >= -300.9) {
+    const tStair = THREE.MathUtils.clamp((-293.0 - x) / 7.9, 0, 1);
+    return 0.08 + tStair * 3.0;
+  }
+  if (currentY < 10.0 && x >= -308.1 && x <= -300.9 && z >= -822.0 && z <= -796.0) {
+    return 3.08;
+  }
   // Closed JK «Веселка Голосіїв», ТРЦ «Respublika Park», connecting boulevards & full southExtGround plateau (prevents 26m cliff fallback!)
   if (
-    (currentY < 46.0 && x >= -294.0 && x <= 222.0 && z >= -914.0 && z <= -740.0) ||
+    (currentY < 46.0 && x >= -392.0 && x <= 222.0 && z >= -914.0 && z <= -740.0) ||
     (currentY < 10.0 &&
       ((x >= -238.0 && x <= -130.0 && z >= -742.0 && z <= -694.0) ||
         (x >= -134.0 && x <= -118.0 && z >= -762.0 && z <= -718.0) ||
@@ -581,8 +590,21 @@ export function groundHeightAt(x: number, z: number, currentY = 0): number {
     return 0;
   }
 
-  // Night Club «Поділ Beat» Waterfront Pier off Naberezhna (x: 32.6..68.0, z: 26.0..58.0, top y = 0)
-  if (x >= 32.6 && x <= 68.0 && z >= 26.0 && z <= 58.0 && currentY > -1.2) {
+  // Night Club «Поділ Beat» Boardwalk (x: 32.6..58.5, z: 50.0..58.0) & Pier Island east of metro viaduct (x: 58.0..94.0, z: 26.0..62.0)
+  if (
+    currentY > -1.2 &&
+    ((x >= 32.6 && x <= 58.5 && z >= 50.0 && z <= 58.0) ||
+      (x >= 58.0 && x <= 94.0 && z >= 26.0 && z <= 62.0))
+  ) {
+    return 0;
+  }
+
+  // Metro «Липки» Granite Waterfront Terrace (x: 58.0..96.0, z: -222.0..-196.0) & Promenade (x: 32.6..58.5, z: -210.0..-201.0)
+  if (
+    currentY > -1.2 &&
+    ((x >= 58.0 && x <= 96.0 && z >= -222.0 && z <= -196.0) ||
+      (x >= 32.6 && x <= 58.5 && z >= -210.0 && z <= -201.0))
+  ) {
     return 0;
   }
 
@@ -1120,6 +1142,9 @@ export function getZoneInfo(
   }
   if (x >= -286 && x <= -204 && z >= -844 && z <= -774 && y < 12.5) {
     return { name: 'ТРЦ «Respublika Park» · Оазис & Neopolis', elevation, atWork: false, inInterior: true, onBankRooftop: false };
+  }
+  if (x >= -382 && x <= -292 && z >= -854 && z <= -764 && y < 48.0) {
+    return { name: 'Американські гірки «Kyiv Loop» · Мертва петля', elevation, atWork: false, inInterior: false, onBankRooftop: false };
   }
   if (x >= 224 && x <= 448 && z >= -510 && z <= -286) {
     return { name: 'Лівий берег · Осокорки / Позняки', elevation, atWork: false, inInterior: false, onBankRooftop: false };
@@ -1988,9 +2013,18 @@ export function getZoneInfo(
   if (x >= 33.4 && x <= 45.2 && z >= -58.5 && z <= -49.5) {
     return { name: 'Набережна · Пам’ятник засновникам Києва', elevation, atWork: false, inInterior: false, onBankRooftop: false };
   }
-  if (x >= 33.0 && x <= 68.0 && z >= 26.0 && z <= 58.0) {
-    const insideClub = x >= 40.8 && x <= 64.2 && z >= 29.4 && z <= 54.6;
-    return { name: 'Нічний клуб «Поділ Beat» · Пірс на Дніпрі', elevation, atWork: false, inInterior: insideClub, onBankRooftop: false };
+  if (
+    (x >= 33.0 && x <= 58.5 && z >= 50.0 && z <= 58.0) ||
+    (x >= 58.0 && x <= 94.0 && z >= 26.0 && z <= 62.0)
+  ) {
+    const insideClub = x >= 65.3 && x <= 88.7 && z >= 31.4 && z <= 56.6;
+    return { name: 'Нічний клуб «Поділ Beat» · Островной пирс', elevation, atWork: false, inInterior: insideClub, onBankRooftop: false };
+  }
+  if (
+    (x >= 33.0 && x <= 58.5 && z >= -210.0 && z <= -201.0) ||
+    (x >= 58.0 && x <= 96.0 && z >= -222.0 && z <= -196.0)
+  ) {
+    return { name: 'Станція метро «Липки» · Гранітна тераса', elevation, atWork: false, inInterior: false, onBankRooftop: false };
   }
   if (z <= -250 && x >= -46 && x <= 32) {
     return { name: 'Хрещатик · Бессарабський квартал', elevation, atWork: false, inInterior: false, onBankRooftop: false };
@@ -2170,7 +2204,7 @@ export function resolvePlayerCollisions(
     const onTrukhanivIceRamp = x >= 137.5 && x <= 148.6 && z >= 14.8 && z <= 20.2 && currentY > -2.35;
     const onHydroparkIceRamp = x >= 137.5 && x <= 148.6 && z >= 191.8 && z <= 198.2 && currentY > -2.35;
     const onFrozenRiverIce = currentY <= -0.95 && x >= 36.2 && x <= 146.8 && z >= -245.0 && z <= 255.0;
-    const onBridgeSpan = z >= 2.1 && z <= 7.9 && x >= 32.8 && x <= 149.2 && currentY > -1.0;
+    const onBridgeSpan = z >= 1.8 && z <= 8.2 && x >= 32.0 && x <= 150.2 && currentY > -1.0;
     const onVenetianBridge = x >= 178.0 && x <= 190.0 && z >= 144.0 && z <= 177.0 && currentY > -1.0;
     const onHydropark = x >= 147.8 && x <= 224.2 && z >= 175.5 && z <= 256.2 && currentY > -1.1;
     const onLavraHill =
@@ -2200,7 +2234,14 @@ export function resolvePlayerCollisions(
         (x >= -25.4 && x <= -20.6 && z >= -183.5 && z <= -171.5));
 
     const onHelipadPier = currentY > -1.2 && x >= 32.8 && x <= 48.2 && z >= -86.2 && z <= -73.8;
-    const onNightClubPier = currentY > -1.2 && x >= 32.6 && x <= 68.0 && z >= 26.0 && z <= 58.0;
+    const onNightClubPier =
+      currentY > -1.2 &&
+      ((x >= 32.6 && x <= 58.5 && z >= 50.0 && z <= 58.0) ||
+        (x >= 58.0 && x <= 94.0 && z >= 26.0 && z <= 62.0));
+    const onLypkyStationPlaza =
+      currentY > -1.2 &&
+      ((x >= 32.6 && x <= 58.5 && z >= -210.0 && z <= -201.0) ||
+        (x >= 58.0 && x <= 96.0 && z >= -222.0 && z <= -196.0));
     const onTvTowerUpperDeck =
       currentY >= 44.0 && Math.hypot(x + 175.0, z - 355.0) <= 8.0;
     const onZhulianyMetro =
@@ -2287,7 +2328,7 @@ export function resolvePlayerCollisions(
     const onPushchaTramWalk = x >= -258.0 && x <= -222.0 && z >= 286.0 && z <= 434.0;
     const onObolonNorthBoardwalk = x >= 120.0 && x <= 206.0 && z >= 440.0 && z <= 448.0;
     const onRainbowJkWalk =
-      (x >= -294.0 && x <= 194.0 && z >= -906.0 && z <= -718.0);
+      (x >= -392.0 && x <= 194.0 && z >= -906.0 && z <= -718.0);
     const onPochainaWalk =
       (x >= -150.0 && x <= 20.0 && z >= 332.0 && z <= 446.0);
     const onCircusWalk =
@@ -2547,8 +2588,21 @@ export function resolvePlayerCollisions(
       x = THREE.MathUtils.clamp(x, 31.8, 44.8);
       z = THREE.MathUtils.clamp(z, -58.0, -50.0);
     } else if (onNightClubPier) {
-      x = THREE.MathUtils.clamp(x, 31.8, 67.2);
-      z = THREE.MathUtils.clamp(z, 26.6, 57.4);
+      if (x < 58.2) {
+        x = THREE.MathUtils.clamp(x, 31.8, 59.0);
+        z = THREE.MathUtils.clamp(z, 50.4, 57.6);
+      } else {
+        x = THREE.MathUtils.clamp(x, 57.8, 93.2);
+        z = THREE.MathUtils.clamp(z, 26.6, 61.4);
+      }
+    } else if (onLypkyStationPlaza) {
+      if (x < 58.2) {
+        x = THREE.MathUtils.clamp(x, 31.8, 59.0);
+        z = THREE.MathUtils.clamp(z, -209.5, -201.5);
+      } else {
+        x = THREE.MathUtils.clamp(x, 57.8, 95.4);
+        z = THREE.MathUtils.clamp(z, -221.4, -196.6);
+      }
     } else if (onRiverPortArea) {
       if (x < 45.8) {
         x = THREE.MathUtils.clamp(x, 31.8, 46.0);
@@ -2653,13 +2707,15 @@ export function resolvePlayerCollisions(
         (z >= -36.0 && z <= -30.0 && x > 32.0) ||
         (z >= -58.5 && z <= -49.5 && x > 32.0) ||
         (z >= -86.2 && z <= -73.8 && x > 32.0) ||
-        (z >= 26.0 && z <= 58.0 && x > 32.0) ||
+        (z >= 50.0 && z <= 58.0 && x > 32.0) ||
         (z >= 9.0 && z <= 17.5 && x > 32.0) ||
         (z >= 108.0 && z <= 115.0 && x > 32.0) ||
         (z >= 159.0 && z <= 169.5 && x > 32.0) ||
         (z >= 204.5 && z <= 216.5 && x > 30.0) ||
+        (z >= -210.0 && z <= -201.0 && x > 32.0) ||
         (z >= -183.0 && z <= -173.0 && x > 32.0) ||
         (z >= -231.0 && z <= -221.0 && x > 32.0) ||
+        (z >= 1.5 && z <= 8.5 && x > 31.0) ||
         (z >= -292.0 && z <= -278.0 && x > 32.0)
           ? 36.8
           : 33.4;
@@ -3196,7 +3252,7 @@ export function buildWorldTerrain(
   addNSRoad(-40.0, 8.0, -396, -148, 0.031); // shifted east to clear Alley Hill (-47) & Bessarabska (-49)
   addNSRoad(-26, 9.0, 50, 324, 0.031);
   addNSRoad(-48, 9.0, 84, 450, 0.031);
-  addNSRoad(-70, 9.0, 84, 324, 0.031);
+  addNSRoad(-70, 9.0, 50, 324, 0.031);
 
   const addEWRoad = (cz: number, width: number, xStart: number, xEnd: number, y = 0.04) => {
     const len = xEnd - xStart;
@@ -3214,7 +3270,7 @@ export function buildWorldTerrain(
   addEWRoad(-152, 9.0, -46, 32, 0.04);
   addEWRoad(-112, 9.0, -24, 32, 0.04);
   addEWRoad(-48, 9.0, -24, 32, 0.04);
-  addEWRoad(54, 9.0, -32, 32, 0.04);
+  addEWRoad(54, 9.0, -76, 32, 0.04);
   addEWRoad(88, 9.5, -76, 32, 0.042);
   addEWRoad(124, 9.0, -76, 32, 0.041);
   addEWRoad(160, 9.0, -76, 32, 0.041);
@@ -3224,10 +3280,10 @@ export function buildWorldTerrain(
   addEWRoad(324, 9.5, -76, 32, 0.042);
   addEWRoad(408, 9.5, -54, 32, 0.042);
   addEWRoad(446, 10.0, -214, 30, 0.042);
-  addNSRoad(-152, 9.0, 376, 446, 0.031); // starts north of TV Tower
+  addNSRoad(-152, 9.0, 355, 446, 0.031); // connects south to z=355 road
   addNSRoad(-11, 8.0, 408, 446, 0.031);
   addEWRoad(355, 10.0, -154, -46, 0.042); // starts east of TV Tower
-  addEWRoad(-268, 10.5, -274, -40, 0.042);
+  addEWRoad(-268, 10.5, -274, -36, 0.042); // completes T-junction into x=-40 road
   addEWRoad(186, 11.0, 220, 280, 0.042);
 
   // Podil tram rails, crushed stone trackbed & instanced wooden sleepers along Sahaidachnoho (x = -2.0)
@@ -3278,7 +3334,7 @@ export function buildWorldTerrain(
     new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.8 }),
   );
   const stripeGeo = track(new THREE.PlaneGeometry(0.65, 2.8));
-  [82.5, 118.5, 154.5, 191.5, 238.5, 282.5].forEach((cz) => {
+  [88.0, 124.0, 160.0, 198.0, 244.0, 288.0].forEach((cz) => {
     [-48, -26, -2, 27.5].forEach((cx) => {
       for (let i = -2; i <= 2; i++) {
         const s = new THREE.Mesh(stripeGeo, stripeMat);
@@ -3334,19 +3390,21 @@ export function buildWorldTerrain(
     }),
   );
   [
-    { cz: -343.0, len: 102.0 },
+    { cz: -390.0, len: 8.0 }, // south of Paton Bridge (opens z: -386..-370)
+    { cz: -331.0, len: 78.0 }, // north of Paton Bridge to -292
     { cz: -254.5, len: 47.0 },
-    { cz: -197.0, len: 28.0 },
+    { cz: -192.0, len: 18.0 },
     { cz: -124.75, len: 76.5 },
     { cz: -66.15, len: 14.7 },
     { cz: -42.8, len: 12.8 },
     { cz: -29.0, len: 2.0 },
     { cz: -3.0, len: 10.0 },
-    { cz: 22.0, len: 8.0 },
-    { cz: 83.5, len: 51.0 },
+    { cz: 37.5, len: 23.0 },
+    { cz: 84.0, len: 50.0 },
     { cz: 137.25, len: 44.5 },
     { cz: 189.5, len: 22.0 },
-    { cz: 315.5, len: 196.0 },
+    { cz: 288.5, len: 142.0 }, // stops south of Podilsk-Voskresensky Bridge (opens z: 359.5..376.5)
+    { cz: 395.0, len: 37.0 }, // resumes north of Podilsk-Voskresensky Bridge
   ].forEach(({ cz, len }) => {
     const wall = new THREE.Mesh(track(new THREE.BoxGeometry(2.2, 3.6, len)), graniteMat);
     wall.position.set(34.5, -0.9, cz);

@@ -131,6 +131,7 @@ export type LocationId =
   | 'metro_vasylkivska'
   | 'comfort_town'
   | 'respublika_park'
+  | 'roller_coaster'
   | 'night_club';
 
 export type SkiGearMode = 'none' | 'snowboard' | 'ski';
@@ -581,6 +582,9 @@ export interface SceneHudState {
   droneShape: 'idle' | 'heart' | 'trident' | 'tree' | 'kyiv';
   nearGraffitiWall: boolean;
   trafficLightPhase: 'green' | 'yellow' | 'red';
+  nearRollerCoaster: boolean;
+  isRidingCoaster: boolean;
+  coasterSpeedKmh: number;
 }
 
 export type LandmarkCategory =

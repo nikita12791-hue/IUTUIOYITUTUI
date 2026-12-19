@@ -106,6 +106,7 @@ export function categorizeLandmark(id: LocationId): Exclude<LandmarkCategory, 'a
     id === 'nastya_apt' ||
     id === 'comfort_town' ||
     id === 'respublika_park' ||
+    id === 'roller_coaster' ||
     id === 'night_club'
   ) {
     return 'new_kyiv';

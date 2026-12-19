@@ -11,7 +11,7 @@ export interface DroneAndMuralsController {
   dispose: () => void;
 }
 
-const GRAFFITI_WALL_POS = new THREE.Vector3(41.5, 0, 27.2);
+const GRAFFITI_WALL_POS = new THREE.Vector3(66.0, 0, 27.6);
 const DRONE_CENTER = new THREE.Vector3(92, 46, 0);
 
 function sampleTextPoints(text: string, count: number): Array<[number, number]> {

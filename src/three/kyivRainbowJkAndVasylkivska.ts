@@ -162,8 +162,8 @@ export function buildRainbowJkAndVasylkivska(
       metalness: 0.02,
     }),
   );
-  const southExtGround = new THREE.Mesh(track(new THREE.BoxGeometry(460, 0.5, 220)), southExtMat);
-  southExtGround.position.set(-8, -0.71, -804);
+  const southExtGround = new THREE.Mesh(track(new THREE.BoxGeometry(618, 0.5, 220)), southExtMat);
+  southExtGround.position.set(-87, -0.71, -804);
   southExtGround.receiveShadow = true;
   root.add(southExtGround);
 
@@ -181,14 +181,14 @@ export function buildRainbowJkAndVasylkivska(
   courtyardSlab.receiveShadow = true;
   root.add(courtyardSlab);
 
-  // Boulevard connecting JK north gate to Ocean Plaza / Demiivska boulevard
+  // Boulevard connecting JK north gate to Ocean Plaza / Demiivska boulevard (flush y=0.10 with rpBypassEW)
   const northConn = new THREE.Mesh(track(new THREE.BoxGeometry(14, 0.44, 42)), plazaMat);
-  northConn.position.set(-126, -0.14, -740);
+  northConn.position.set(-126, -0.12, -740);
   northConn.receiveShadow = true;
   root.add(northConn);
 
   const westOceanLink = new THREE.Mesh(track(new THREE.BoxGeometry(58, 0.44, 12)), plazaMat);
-  westOceanLink.position.set(-100, -0.14, -726);
+  westOceanLink.position.set(-100, -0.12, -726);
   westOceanLink.receiveShadow = true;
   root.add(westOceanLink);
 

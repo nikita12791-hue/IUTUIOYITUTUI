@@ -1401,6 +1401,44 @@ export function buildKyivNewPlaces(ctx: NewPlacesSharedContext): NewPlacesHandle
   addLamp(chimX - 7, 0, chimZ + 11, 20);
   addLamp(chimX + 7, 0, chimZ + 11, 20);
 
+  // Solid Granite Station Terrace & Naberezhna Promenade under Metro «Липки»
+  const lypkyTerrace = new THREE.Mesh(track(new THREE.BoxGeometry(38.0, 2.7, 26.0)), mats.graniteMat);
+  lypkyTerrace.position.set(77.0, -1.35, -209.0);
+  lypkyTerrace.receiveShadow = true;
+  const lypkyDeck = new THREE.Mesh(track(new THREE.BoxGeometry(37.6, 0.14, 25.6)), mats.marbleFloorMat);
+  lypkyDeck.position.set(77.0, 0.01, -209.0);
+  lypkyDeck.receiveShadow = true;
+  const lypkyWalk = new THREE.Mesh(track(new THREE.BoxGeometry(25.8, 2.6, 9.0)), mats.graniteMat);
+  lypkyWalk.position.set(45.9, -1.3, -205.5);
+  lypkyWalk.receiveShadow = true;
+  const lypkyWalkTop = new THREE.Mesh(track(new THREE.BoxGeometry(25.8, 0.12, 8.8)), mats.marbleFloorMat);
+  lypkyWalkTop.position.set(45.9, 0.0, -205.5);
+  lypkyWalkTop.receiveShadow = true;
+  const lypRailN = new THREE.Mesh(track(new THREE.BoxGeometry(37.8, 1.0, 0.2)), mats.darkIronMat);
+  lypRailN.position.set(77.0, 0.52, -196.15);
+  const lypRailS = new THREE.Mesh(track(new THREE.BoxGeometry(37.8, 1.0, 0.2)), mats.darkIronMat);
+  lypRailS.position.set(77.0, 0.52, -221.85);
+  const lypRailE = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 1.0, 25.8)), mats.darkIronMat);
+  lypRailE.position.set(95.85, 0.52, -209.0);
+  const lypWalkRailN = new THREE.Mesh(track(new THREE.BoxGeometry(25.2, 0.95, 0.18)), mats.darkIronMat);
+  lypWalkRailN.position.set(45.8, 0.5, -201.15);
+  const lypWalkRailS = new THREE.Mesh(track(new THREE.BoxGeometry(25.2, 0.95, 0.18)), mats.darkIronMat);
+  lypWalkRailS.position.set(45.8, 0.5, -209.85);
+  grp.add(
+    lypkyTerrace,
+    lypkyDeck,
+    lypkyWalk,
+    lypkyWalkTop,
+    lypRailN,
+    lypRailS,
+    lypRailE,
+    lypWalkRailN,
+    lypWalkRailS,
+  );
+  addLamp(62, 0, -201, 18);
+  addLamp(90, 0, -201, 18);
+  addLamp(45, 0, -202, 16);
+
   buildStation({
     id: 'lypky',
     name: 'Липки (Химери)',
@@ -1785,12 +1823,15 @@ export function buildKyivNewPlaces(ctx: NewPlacesSharedContext): NewPlacesHandle
   patonDeck.position.set(131, patonDeckY - 0.28, patonZ);
   const patonStripe = new THREE.Mesh(track(new THREE.BoxGeometry(188, 0.04, 0.36)), yellowSafetyMat);
   patonStripe.position.set(131, patonDeckY + 0.02, patonZ);
-  const rampW = new THREE.Mesh(track(new THREE.BoxGeometry(10.0, 0.45, 16.0)), asphaltMat);
-  rampW.position.set(32, patonDeckY * 0.5 - 0.12, patonZ);
-  rampW.rotation.z = 0.255;
-  const rampE = new THREE.Mesh(track(new THREE.BoxGeometry(10.0, 0.45, 16.0)), asphaltMat);
-  rampE.position.set(230, patonDeckY * 0.5 - 0.12, patonZ);
-  rampE.rotation.z = -0.255;
+  // West & East ramps with matching side red railings and solid granite abutment walls
+  const rampLen = Math.hypot(9.6, patonDeckY);
+  const rampPitch = Math.atan2(patonDeckY, 9.6);
+  const rampW = new THREE.Mesh(track(new THREE.BoxGeometry(rampLen, 0.45, 16.0)), asphaltMat);
+  rampW.position.set(31.8, patonDeckY * 0.5 - 0.16, patonZ);
+  rampW.rotation.z = rampPitch;
+  const rampE = new THREE.Mesh(track(new THREE.BoxGeometry(rampLen, 0.45, 16.0)), asphaltMat);
+  rampE.position.set(230.2, patonDeckY * 0.5 - 0.16, patonZ);
+  rampE.rotation.z = -rampPitch;
   const patonRailN = new THREE.Mesh(track(new THREE.BoxGeometry(190, 1.15, 0.32)), patonRedRailMat);
   patonRailN.position.set(131, patonDeckY + 0.6, patonZ + 7.8);
   const patonRailS = patonRailN.clone();
@@ -1800,6 +1841,20 @@ export function buildKyivNewPlaces(ctx: NewPlacesSharedContext): NewPlacesHandle
   const patonGirderS = patonGirderN.clone();
   patonGirderS.position.z = patonZ - 7.6;
   grp.add(patonDeck, patonStripe, rampW, rampE, patonRailN, patonRailS, patonGirderN, patonGirderS);
+
+  [-7.8, 7.8].forEach((oz) => {
+    const abW = new THREE.Mesh(track(new THREE.BoxGeometry(9.6, 2.8, 0.7)), mats.graniteMat);
+    abW.position.set(31.8, 0.65, patonZ + oz);
+    const abE = new THREE.Mesh(track(new THREE.BoxGeometry(9.6, 2.8, 0.7)), mats.graniteMat);
+    abE.position.set(230.2, 0.65, patonZ + oz);
+    const rWR = new THREE.Mesh(track(new THREE.BoxGeometry(rampLen, 0.95, 0.28)), patonRedRailMat);
+    rWR.position.set(31.8, patonDeckY * 0.5 + 0.55, patonZ + oz);
+    rWR.rotation.z = rampPitch;
+    const rER = new THREE.Mesh(track(new THREE.BoxGeometry(rampLen, 0.95, 0.28)), patonRedRailMat);
+    rER.position.set(230.2, patonDeckY * 0.5 + 0.55, patonZ + oz);
+    rER.rotation.z = -rampPitch;
+    grp.add(abW, abE, rWR, rER);
+  });
 
   for (let px = 54; px <= 212; px += 26) {
     const pier = new THREE.Mesh(track(new THREE.BoxGeometry(4.2, 6.2, 17.5)), mats.graniteMat);
@@ -1812,7 +1867,12 @@ export function buildKyivNewPlaces(ctx: NewPlacesSharedContext): NewPlacesHandle
     track(new THREE.BoxGeometry(0.4, 1.6, 11.5)),
     makeSignMat('МІСТ ПАТОНА', 'Лівий берег · Осокорки / Позняки', '#0f172a', '#fde68a', '#f59e0b', 0.6),
   );
-  patonArchSign.position.set(36, patonDeckY + 4.4, patonZ);
+  patonArchSign.position.set(36.4, patonDeckY + 4.4, patonZ);
+  [-5.8, 5.8].forEach((sz) => {
+    const col = new THREE.Mesh(track(new THREE.BoxGeometry(0.36, 4.8, 0.36)), patonSteelMat);
+    col.position.set(36.4, patonDeckY + 2.2, patonZ + sz);
+    grp.add(col);
+  });
   grp.add(patonArchSign);
 
   // =========================================================================

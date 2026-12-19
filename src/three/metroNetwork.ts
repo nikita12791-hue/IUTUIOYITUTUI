@@ -100,6 +100,10 @@ function shouldSkipViaductPier(x: number, z: number): boolean {
   if (x >= 176.5 && x <= 187.5 && z >= 225.0) return true;
   // North Ice Track Ramp (z: 105..118, x: 34..54)
   if (x >= 34.0 && x <= 54.0 && z >= 105.0 && z <= 118.0) return true;
+  // Night Club «Поділ Beat» Approach Boardwalk (z: 46..62, x: 34..58)
+  if (x >= 34.0 && x <= 58.0 && z >= 46.0 && z <= 62.0) return true;
+  // Metro «Липки» Granite Promenade (z: -214..-199, x: 34..58)
+  if (x >= 34.0 && x <= 58.0 && z >= -214.0 && z <= -199.0) return true;
   // Pedestrian Bridge, River Port Pier, Ship Gangway, Helipad, South Ice Ramp & Founders Pier zone (z: -90..+12)
   if (x >= 38.0 && x <= 56.0 && z >= -90.0 && z <= 12.0) return true;
   // Clear TV Tower plaza & connector road (z: 336..374, x: -198..-44)

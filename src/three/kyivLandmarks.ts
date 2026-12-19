@@ -3191,7 +3191,16 @@ export function buildKyivLandmarks(
   brSignBoard.position.set(34.4, 4.65, 5.0);
   bridgeGroup.add(brPortalPillarL, brPortalPillarR, brSignBoard);
 
-  // Smoothly arched bridge deck segments + side railings + festive LED bridge lamps
+  // Flush granite landing aprons joining both riverbanks seamlessly to the Pedestrian Bridge deck
+  const westBridgeApron = new THREE.Mesh(track(new THREE.BoxGeometry(3.2, 0.32, 6.2)), bankStoneMat);
+  westBridgeApron.position.set(32.2, -0.14, 5.0);
+  westBridgeApron.receiveShadow = true;
+  const eastBridgeApron = new THREE.Mesh(track(new THREE.BoxGeometry(3.4, 0.32, 6.2)), bankStoneMat);
+  eastBridgeApron.position.set(149.6, -0.14, 5.0);
+  eastBridgeApron.receiveShadow = true;
+  bridgeGroup.add(westBridgeApron, eastBridgeApron);
+
+  // Smoothly arched bridge deck segments + side railings + under-girders + festive LED bridge lamps
   const deckSegCount = 26;
   const startX = 33.0;
   const endX = 149.2;
@@ -3209,21 +3218,27 @@ export function buildKyivLandmarks(
     const segLen = Math.hypot(segSpan, dy) + 0.18;
     const pitch = Math.atan2(dy, segSpan);
 
-    const slab = new THREE.Mesh(track(new THREE.BoxGeometry(segLen, 0.36, 5.6)), bridgeDeckMat);
-    slab.position.set(xm, ym - 0.16, 5.0);
+    const slab = new THREE.Mesh(track(new THREE.BoxGeometry(segLen, 0.38, 5.6)), bridgeDeckMat);
+    slab.position.set(xm, ym - 0.17, 5.0);
     slab.rotation.z = pitch;
     slab.receiveShadow = true;
     slab.castShadow = true;
     bridgeGroup.add(slab);
 
-    // Side guardrails (north & south edges)
+    // Side guardrails (top + mid safety bar) & under-deck steel girder beams
     [2.3, 7.7].forEach((rz) => {
       const rail = new THREE.Mesh(track(new THREE.BoxGeometry(segLen, 0.12, 0.12)), bridgeSteelMat);
       rail.position.set(xm, ym + 1.05, rz);
       rail.rotation.z = pitch;
-      const post = new THREE.Mesh(track(new THREE.BoxGeometry(0.1, 1.1, 0.1)), bridgeSteelMat);
-      post.position.set(xm, ym + 0.52, rz);
-      bridgeGroup.add(rail, post);
+      const midRail = new THREE.Mesh(track(new THREE.BoxGeometry(segLen, 0.07, 0.08)), bridgeSteelMat);
+      midRail.position.set(xm, ym + 0.56, rz);
+      midRail.rotation.z = pitch;
+      const girder = new THREE.Mesh(track(new THREE.BoxGeometry(segLen, 0.42, 0.28)), bridgeSteelMat);
+      girder.position.set(xm, ym - 0.48, rz);
+      girder.rotation.z = pitch;
+      const post = new THREE.Mesh(track(new THREE.BoxGeometry(0.11, 1.15, 0.11)), bridgeSteelMat);
+      post.position.set(xm, ym + 0.54, rz);
+      bridgeGroup.add(rail, midRail, girder, post);
     });
 
     // Bridge LED lamp every 3 segments

@@ -641,7 +641,7 @@ export function buildKyivCityInfill(
     { minX: -34, maxX: 134, minZ: -770, maxZ: -620 }, // Holosiiv Forest
     { minX: 10, maxX: 214, minZ: -624, maxZ: -388 }, // Botanical Garden & Vydubychi
     { minX: -184, maxX: -50, minZ: -860, maxZ: -716 }, // Rainbow JK & Vasylkivska
-    { minX: -300, maxX: -180, minZ: -858, maxZ: -728 }, // Respublika Park & bypass road
+    { minX: -396, maxX: -180, minZ: -876, maxZ: -728 }, // Respublika Park, Roller Coaster «Kyiv Loop» & bypass road
     { minX: -278, maxX: -158, minZ: 194, maxZ: 294 }, // Kyiv Zoo
     { minX: -444, maxX: -166, minZ: 122, maxZ: 280 }, // Mamayeva Sloboda
     { minX: -384, maxX: -168, minZ: 2, maxZ: 130 }, // Shevchenko Park / KNU / KPI

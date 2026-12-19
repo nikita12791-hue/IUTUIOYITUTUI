@@ -27,6 +27,8 @@ import { createKyivLivingExpansion, KYIV_SECRET_GIFTS } from '../three/kyivLivin
 import { buildNightClubAndLivingEvents } from '../three/kyivNightClubAndEvents';
 import { buildTrafficAndService } from '../three/kyivTrafficAndService';
 import { buildDroneShowAndMurals } from '../three/kyivDroneAndMurals';
+import { buildKyivRollerCoaster } from '../three/kyivRollerCoaster';
+import { buildKyivExtraFlora } from '../three/kyivExtraFlora';
 import { createMultiplayer3D } from '../three/multiplayerAvatars';
 import { mpClient, type DroneShowShape } from '../multiplayer/mpClient';
 import { kyivLiveAudio, MUSICIAN_TRACKS, CLUB_DJ_TRACKS } from '../audio/kyivLiveAudio';
@@ -187,6 +189,7 @@ export interface ViewportActions {
   startCarWash: () => void;
   setDroneShowShape: (shape: DroneShowShape) => void;
   sprayGraffiti: (text: string, color: string) => void;
+  toggleRollerCoaster: () => void;
 }
 
 interface KyivViewportProps {
@@ -546,6 +549,9 @@ export function KyivViewport({
         droneShape: 'idle',
         nearGraffitiWall: false,
         trafficLightPhase: 'green',
+        nearRollerCoaster: false,
+        isRidingCoaster: false,
+        coasterSpeedKmh: 0,
       });
     };
 
@@ -658,6 +664,8 @@ export function KyivViewport({
     const nightClubEvents = buildNightClubAndLivingEvents(scene);
     const trafficService = buildTrafficAndService(scene);
     const droneMurals = buildDroneShowAndMurals(scene);
+    const rollerCoaster = buildKyivRollerCoaster(scene);
+    const extraFlora = buildKyivExtraFlora(scene);
     const mp3d = createMultiplayer3D(scene);
 
     let clubMusicOn = true;
@@ -1600,7 +1608,11 @@ export function KyivViewport({
         );
         const nearTrain = landmarks.getNearMetroTrain(playerPos);
 
-        if (cinemaTimer > 0) {
+        if (rollerCoaster.isRiding()) {
+          actionsRef.current?.toggleRollerCoaster();
+        } else if (rollerCoaster.isNearStation(playerPos)) {
+          actionsRef.current?.toggleRollerCoaster();
+        } else if (cinemaTimer > 0) {
           actionsRef.current?.stopCinemaShow();
         } else if (usingTelescope) {
           actionsRef.current?.toggleBalconyTelescope();
@@ -2000,6 +2012,10 @@ export function KyivViewport({
         kyivAudio.stopCarRadio();
         kyivAudio.stopCinemaShow();
         isRidingWheel = false;
+        if (rollerCoaster.isRiding()) {
+          rollerCoaster.setRiding(false);
+          camera.up.set(0, 1, 0);
+        }
         isSkatingLoop = false;
         isRidingBike = false;
         activeSwingIndex = null;
@@ -4243,6 +4259,28 @@ export function KyivViewport({
         kyivLiveAudio.playSprayHiss();
         showToast(`🎨 Граффити «${cleanText}» нанесено!`, 2.6);
       },
+      toggleRollerCoaster: () => {
+        if (rollerCoaster.isRiding()) {
+          rollerCoaster.setRiding(false);
+          const exitPos = rollerCoaster.getExitPosition();
+          playerPos.copy(exitPos);
+          playerVelY = 0;
+          playerGrounded = true;
+          camera.up.set(0, 1, 0);
+          _smoothCamPos.set(exitPos.x + 5.0, exitPos.y + 2.4, exitPos.z);
+          _smoothLookAt.set(exitPos.x - 10.0, exitPos.y + 4.0, exitPos.z);
+          showToast('Вы сошли с американских горок «Kyiv Loop»!', 2.8);
+        } else if (rollerCoaster.isNearStation(playerPos)) {
+          isDrivingCar = false;
+          isRidingWheel = false;
+          isRidingFunicular = false;
+          isFlyingHeli = false;
+          isFlyingPlane = false;
+          isDroneMode = false;
+          rollerCoaster.setRiding(true);
+          showToast('🎢 Поехали! Мёртвая петля 360° · нажмите E чтобы выйти', 3.4);
+        }
+      },
       resetProgress: () => {
         try {
           localStorage.removeItem('kyiv_save_v1');
@@ -5819,10 +5857,14 @@ export function KyivViewport({
       const nearMusicianNow = nightClubEvents.isNearStreetMusician(playerPos);
       const nearServiceNow = trafficService.isNearCarService(playerPos);
       const nearGraffitiNow = droneMurals.isNearGraffitiWall(playerPos);
+      const nearRollerCoasterNow = rollerCoaster.isNearStation(playerPos);
 
       const evState = nightClubEvents.update(dt, elapsedTotal, tod, clubMusicOn && nearClubNow);
       const tsState = trafficService.update(dt, elapsedTotal, playerPos);
       droneMurals.update(dt, elapsedTotal);
+      rollerCoaster.update(dt, elapsedTotal);
+      const isRidingCoasterNow = rollerCoaster.isRiding();
+      const coasterRideState = rollerCoaster.getRideState();
 
       lastTrafficPhase = tsState.trafficLightPhase;
       lastLiftRaised = tsState.liftRaised;
@@ -6125,8 +6167,35 @@ export function KyivViewport({
       _smoothLookAt.y = THREE.MathUtils.damp(_smoothLookAt.y, _desiredLookAt.y, camLambda, dt);
       _smoothLookAt.z = THREE.MathUtils.damp(_smoothLookAt.z, _desiredLookAt.z, camLambda, dt);
 
-      camera.position.copy(_smoothCamPos);
-      camera.lookAt(_smoothLookAt);
+      if (isRidingCoasterNow) {
+        playerPos.copy(coasterRideState.position);
+        const persp = perspectiveRef.current;
+        if (persp === 'first') {
+          camera.position
+            .copy(coasterRideState.position)
+            .addScaledVector(coasterRideState.forward, 0.35)
+            .addScaledVector(coasterRideState.up, 0.25);
+          _desiredLookAt
+            .copy(coasterRideState.position)
+            .addScaledVector(coasterRideState.forward, 16.0);
+        } else {
+          camera.position
+            .copy(coasterRideState.position)
+            .addScaledVector(coasterRideState.forward, -4.2)
+            .addScaledVector(coasterRideState.up, 1.8);
+          _desiredLookAt
+            .copy(coasterRideState.position)
+            .addScaledVector(coasterRideState.forward, 11.0);
+        }
+        camera.up.copy(coasterRideState.up);
+        camera.lookAt(_desiredLookAt);
+        _smoothCamPos.copy(camera.position);
+        _smoothLookAt.copy(_desiredLookAt);
+      } else {
+        camera.up.set(0, 1, 0);
+        camera.position.copy(_smoothCamPos);
+        camera.lookAt(_smoothLookAt);
+      }
 
       const targetFov = usingTelescope
         ? 14
@@ -6743,6 +6812,9 @@ export function KyivViewport({
           droneShape: droneMurals.getDroneShape(),
           nearGraffitiWall: nearGraffitiNow,
           trafficLightPhase: lastTrafficPhase,
+          nearRollerCoaster: nearRollerCoasterNow,
+          isRidingCoaster: isRidingCoasterNow,
+          coasterSpeedKmh: isRidingCoasterNow ? coasterRideState.speedKmh : 0,
         });
       }
       tickErrorCount = 0;
@@ -6810,6 +6882,8 @@ export function KyivViewport({
       unsubMpDrone();
       unsubMpGraf();
       mp3d.dispose();
+      extraFlora.dispose();
+      rollerCoaster.dispose();
       droneMurals.dispose();
       trafficService.dispose();
       nightClubEvents.dispose();

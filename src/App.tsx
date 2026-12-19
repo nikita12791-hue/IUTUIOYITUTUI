@@ -310,6 +310,9 @@ const INITIAL_HUD: SceneHudState = {
   droneShape: 'idle',
   nearGraffitiWall: false,
   trafficLightPhase: 'green',
+  nearRollerCoaster: false,
+  isRidingCoaster: false,
+  coasterSpeedKmh: 0,
 };
 
 const SPRAY_COLORS = ['#ff3ea5', '#38bdf8', '#facc15', '#4ade80', '#fb7185', '#ffffff'];
@@ -1240,6 +1243,22 @@ export default function App() {
               </div>
             )}
           </div>
+        )}
+        {(hud.nearRollerCoaster || hud.isRidingCoaster) && (
+          <button
+            type="button"
+            onClick={() => actionsRef.current?.toggleRollerCoaster()}
+            className={`flex items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-extrabold shadow-xl cursor-pointer transition-colors ${
+              hud.isRidingCoaster
+                ? 'border-rose-400/70 bg-rose-600 text-white hover:bg-rose-500'
+                : 'border-cyan-300/70 bg-slate-950/95 text-cyan-200 hover:bg-slate-900'
+            }`}
+          >
+            <span>🎢</span>
+            {hud.isRidingCoaster
+              ? `Выйти с горок · ${hud.coasterSpeedKmh} км/ч (E)`
+              : 'Сесть на горки «Kyiv Loop» (E)'}
+          </button>
         )}
         {hud.nearCarService && (
           <div className="flex flex-wrap justify-end gap-1.5 rounded-2xl border border-sky-400/40 bg-slate-950/92 p-2 shadow-xl">

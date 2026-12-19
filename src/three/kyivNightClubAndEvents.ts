@@ -19,9 +19,9 @@ export interface NightClubAndEventsController {
   dispose: () => void;
 }
 
-const NIGHT_CLUB_POS = new THREE.Vector3(52.5, 0, 42.0);
+const NIGHT_CLUB_POS = new THREE.Vector3(77.0, 0, 44.0);
 // Club is rotated +Math.PI/2 around Y so local (-9.2, 0, 1.0) maps to (+1.0, 0, +9.2)
-const CLUB_BAR_WORLD = new THREE.Vector3(52.5 + 1.0, 0, 42.0 + 9.2);
+const CLUB_BAR_WORLD = new THREE.Vector3(77.0 + 1.0, 0, 44.0 + 9.2);
 
 const MUSICIAN_SPOTS = [
   { x: 18.2, y: 0, z: 6.4, yaw: -Math.PI * 0.45, color: 0xb91c1c, hat: 0x1e293b }, // Poshtova Plaza
@@ -68,34 +68,53 @@ export function buildNightClubAndLivingEvents(
   // =========================================================================
   // 1. GRAND NIGHT CLUB «ПОДІЛ BEAT» (26 x 24 x 8.4m walk-in megaclub!)
   // =========================================================================
-  // Waterfront Pier Deck over Dnipro (x: 33.0..68.0, z: 26.0..58.0, top y = 0.0)
+  // 1) Wide Illuminated Approach Boardwalk under the metro viaduct (x: 33.0..58.5, z: 50.0..58.0, top y = 0.0)
   const pierDeckMat = track(
     new THREE.MeshStandardMaterial({ color: 0x1e2436, roughness: 0.72, metalness: 0.2 }),
   );
   const pierEdgeMat = track(
     new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.6 }),
   );
-  const pierSlab = new THREE.Mesh(track(new THREE.BoxGeometry(35.0, 0.52, 32.0)), pierDeckMat);
-  pierSlab.position.set(50.5, -0.26, 42.0);
+  const walkBridge = new THREE.Mesh(track(new THREE.BoxGeometry(25.5, 0.48, 8.0)), pierDeckMat);
+  walkBridge.position.set(45.75, -0.24, 54.0);
+  walkBridge.receiveShadow = true;
+  root.add(walkBridge);
+  const walkRailN = new THREE.Mesh(track(new THREE.BoxGeometry(25.0, 0.95, 0.18)), pierEdgeMat);
+  walkRailN.position.set(45.5, 0.48, 50.12);
+  const walkRailS = new THREE.Mesh(track(new THREE.BoxGeometry(25.0, 0.95, 0.18)), pierEdgeMat);
+  walkRailS.position.set(45.5, 0.48, 57.88);
+  const walkNeonN = new THREE.Mesh(track(new THREE.BoxGeometry(24.8, 0.1, 0.1)), track(new THREE.MeshBasicMaterial({ color: 0x22e8ff })));
+  walkNeonN.position.set(45.5, 0.96, 50.12);
+  const walkNeonS = new THREE.Mesh(track(new THREE.BoxGeometry(24.8, 0.1, 0.1)), track(new THREE.MeshBasicMaterial({ color: 0xff3ea5 })));
+  walkNeonS.position.set(45.5, 0.96, 57.88);
+  root.add(walkRailN, walkRailS, walkNeonN, walkNeonS);
+
+  // 2) Main Waterfront Club Pier Island EAST of the metro viaduct (x: 58.0..94.0, z: 26.0..62.0, top y = 0.0)
+  const pierSlab = new THREE.Mesh(track(new THREE.BoxGeometry(36.0, 0.52, 36.0)), pierDeckMat);
+  pierSlab.position.set(76.0, -0.26, 44.0);
   pierSlab.receiveShadow = true;
   root.add(pierSlab);
 
   const pilingGeo = track(new THREE.CylinderGeometry(0.45, 0.52, 2.8, 10));
-  for (const px of [38.0, 46.5, 55.0, 63.5, 67.2]) {
-    for (const pz of [26.8, 57.2]) {
+  for (const px of [59.2, 68.0, 76.0, 84.0, 92.8]) {
+    for (const pz of [27.2, 60.8]) {
       const piling = new THREE.Mesh(pilingGeo, pierEdgeMat);
       piling.position.set(px, -1.65, pz);
       root.add(piling);
     }
   }
-  // Perimeter rails on North/South/East edges (West edge x=33.0 stays wide open to Naberezhna!)
-  const railN = new THREE.Mesh(track(new THREE.BoxGeometry(34.6, 1.05, 0.2)), pierEdgeMat);
-  railN.position.set(50.7, 0.52, 26.15);
-  const railS = new THREE.Mesh(track(new THREE.BoxGeometry(34.6, 1.05, 0.2)), pierEdgeMat);
-  railS.position.set(50.7, 0.52, 57.85);
-  const railE = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 1.05, 31.8)), pierEdgeMat);
-  railE.position.set(67.85, 0.52, 42.0);
-  root.add(railN, railS, railE);
+  // Perimeter rails (West edge z:50..58 stays open for the boardwalk!)
+  const railN = new THREE.Mesh(track(new THREE.BoxGeometry(35.8, 1.05, 0.2)), pierEdgeMat);
+  railN.position.set(76.0, 0.52, 26.15);
+  const railS = new THREE.Mesh(track(new THREE.BoxGeometry(35.8, 1.05, 0.2)), pierEdgeMat);
+  railS.position.set(76.0, 0.52, 61.85);
+  const railE = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 1.05, 35.8)), pierEdgeMat);
+  railE.position.set(93.85, 0.52, 44.0);
+  const railWN = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 1.05, 24.0)), pierEdgeMat);
+  railWN.position.set(58.15, 0.52, 38.0);
+  const railWS = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 1.05, 4.0)), pierEdgeMat);
+  railWS.position.set(58.15, 0.52, 60.0);
+  root.add(railN, railS, railE, railWN, railWS);
 
   const club = new THREE.Group();
   club.position.copy(NIGHT_CLUB_POS);

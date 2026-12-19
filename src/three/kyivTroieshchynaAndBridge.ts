@@ -151,13 +151,19 @@ export function buildTroieshchynaAndBridge(params: TroieshchynaBridgeParams): Tr
   rampE.rotation.z = -rampSlope;
   grp.add(rampW, rampE);
 
-  // Granite abutment wings anchoring west & east ramp cleanly to the riverbanks
+  // Granite abutment wings & matching sloped steel railings anchoring west & east ramps cleanly
   [-8.2, 8.2].forEach((oz) => {
     const abW = new THREE.Mesh(track(new THREE.BoxGeometry(11.6, 3.2, 0.85)), mats.graniteMat);
     abW.position.set(40.2, 0.8, bridgeZ + oz);
     const abE = new THREE.Mesh(track(new THREE.BoxGeometry(11.6, 3.2, 0.85)), mats.graniteMat);
     abE.position.set(243.8, 0.8, bridgeZ + oz);
-    grp.add(abW, abE);
+    const rWRail = new THREE.Mesh(track(new THREE.BoxGeometry(rampHyp, 1.0, 0.24)), whiteSteelMat);
+    rWRail.position.set(34.5 + rampRunW * 0.5, deckY * 0.5 + 0.72, bridgeZ + Math.sign(oz) * 7.9);
+    rWRail.rotation.z = rampSlope;
+    const rERail = new THREE.Mesh(track(new THREE.BoxGeometry(rampHyp, 1.0, 0.24)), whiteSteelMat);
+    rERail.position.set(238.0 + rampRunW * 0.5, deckY * 0.5 + 0.72, bridgeZ + Math.sign(oz) * 7.9);
+    rERail.rotation.z = -rampSlope;
+    grp.add(abW, abE, rWRail, rERail);
   });
 
   // Twin Iconic White Steel Arches spanning x: 64..220 (peak y = 34m!)

@@ -78,6 +78,7 @@ const TAXI_DESTINATIONS: Array<{ id: LocationId; label: string }> = [
   { id: 'nastya_apt', label: 'Квартира Насти (15 эт. · Фиолетовый)' },
   { id: 'comfort_town', label: 'ЖК «Комфорт Таун» (Кольоровий квартал)' },
   { id: 'respublika_park', label: 'ТРЦ «Respublika Park» (біля Веселки)' },
+  { id: 'roller_coaster', label: 'Американські гірки «Kyiv Loop» (петля)' },
   { id: 'night_club', label: 'Нічний клуб «Поділ Beat» (DJ)' },
 ];
 
