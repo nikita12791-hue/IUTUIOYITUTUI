@@ -246,7 +246,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   sfxVolume: 0.85,
   showMinimap: true,
   showQuestBanner: true,
-  showFps: false,
+  showFps: true,
 };
 
 export interface CarTuningState {

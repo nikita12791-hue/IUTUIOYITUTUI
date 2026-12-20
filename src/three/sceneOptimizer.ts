@@ -306,15 +306,15 @@ export function optimizeKyivScene(
       merged.boundingBox.getSize(sizeVec);
       const maxDim = Math.max(sizeVec.x, sizeVec.y, sizeVec.z);
       const heightY = sizeVec.y;
-      if (heightY < 13.5 && maxDim < 185) {
+      if (heightY < 13.5 && maxDim < 305) {
         merged.boundingBox.getCenter(centerVec);
         cullingEntries.push({
           mesh: batchedMesh,
           cx: centerVec.x,
           cy: centerVec.y,
           cz: centerVec.z,
-          groundShowDist: maxDim < 18 ? 460 : 880,
-          aerialShowDist: maxDim < 18 ? 540 : 1850,
+          groundShowDist: maxDim < 18 ? 380 : 760,
+          aerialShowDist: maxDim < 18 ? 480 : 1750,
           hysteresis: 45,
           visible: true,
           isBatchedLowTile: true,
@@ -367,25 +367,25 @@ export function optimizeKyivScene(
       let aerialShowDist: number;
       let hysteresis: number;
       if (maxDim < 0.65) {
-        groundShowDist = 95;
-        aerialShowDist = 60;
-        hysteresis = 16;
+        groundShowDist = 65;
+        aerialShowDist = 45;
+        hysteresis = 12;
       } else if (maxDim < 1.35) {
-        groundShowDist = 155;
-        aerialShowDist = 95;
-        hysteresis = 18;
+        groundShowDist = 105;
+        aerialShowDist = 72;
+        hysteresis = 14;
       } else if (maxDim <= 2.6) {
-        groundShowDist = 240;
-        aerialShowDist = 140;
-        hysteresis = 22;
+        groundShowDist = 160;
+        aerialShowDist = 110;
+        hysteresis = 18;
       } else if (maxDim <= 5.5) {
-        groundShowDist = 360;
-        aerialShowDist = 260;
-        hysteresis = 28;
+        groundShowDist = 260;
+        aerialShowDist = 200;
+        hysteresis = 24;
       } else {
-        groundShowDist = 520;
-        aerialShowDist = 390;
-        hysteresis = 34;
+        groundShowDist = 420;
+        aerialShowDist = 340;
+        hysteresis = 30;
       }
 
       // Slightly tighter distance culling on small/medium transparent overlays to curb GPU overdraw

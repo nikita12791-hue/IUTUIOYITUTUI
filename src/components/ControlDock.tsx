@@ -515,12 +515,6 @@ export function ControlDock({
                 <span className="text-indigo-200 font-medium">
                   Штампы: {hud.stampedCount}/{hud.totalStamps}
                 </span>
-                {settings.showFps && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-cyan-300 font-semibold">{hud.fps} FPS</span>
-                  </>
-                )}
                 {hud.customMapTarget && (
                   <>
                     <span aria-hidden="true">·</span>

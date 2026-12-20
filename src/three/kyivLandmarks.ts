@@ -147,8 +147,8 @@ export function buildKyivLandmarks(
   const shopZones: ShopZone[] = [];
   const benchSpots: BenchSpot[] = [];
 
-  // Dynamic 6-light pool: keeps fragment shader fast while illuminating the 6 nearest zones/lamps
-  const LIGHT_POOL_SIZE = 6;
+  // Dynamic 4-light pool: keeps fragment shader fast across wide central Kyiv vistas
+  const LIGHT_POOL_SIZE = 4;
   const lightNodes: LightNode[] = [];
   const lightPool: THREE.PointLight[] = [];
   for (let i = 0; i < LIGHT_POOL_SIZE; i++) {

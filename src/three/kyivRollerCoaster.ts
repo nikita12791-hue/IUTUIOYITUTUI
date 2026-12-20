@@ -666,12 +666,6 @@ export function buildKyivRollerCoaster(scene: THREE.Scene): KyivRollerCoasterCon
   const trainCars = [buildCar(0xffffff, true), buildCar(0xfde68a, false), buildCar(0xffffff, false)];
   trainCars.forEach((c) => root.add(c));
 
-  const stationLight = new THREE.PointLight(0x22e8ff, 5.0, 40, 1.25);
-  stationLight.position.set(36, 6.2, 0);
-  const loopLight = new THREE.PointLight(0xff3ea5, 6.0, 48, 1.2);
-  loopLight.position.set(-4, 15.0, -24);
-  root.add(stationLight, loopLight);
-
   scene.add(root);
 
   let sampleIdxF = 6;
@@ -745,7 +739,6 @@ export function buildKyivRollerCoaster(scene: THREE.Scene): KyivRollerCoasterCon
         const hue = (elapsed * 0.4 + i / loopBulbs.length) % 1;
         (loopBulbs[i].material as THREE.MeshBasicMaterial).color.setHSL(hue, 1.0, 0.58);
       }
-      loopLight.color.setHSL((elapsed * 0.25) % 1, 0.95, 0.55);
     },
     dispose: () => {
       scene.remove(root);

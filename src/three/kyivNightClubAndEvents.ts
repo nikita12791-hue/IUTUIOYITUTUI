@@ -10,6 +10,7 @@ export interface NightClubAndEventsController {
     elapsed: number,
     tod: 'morning' | 'day' | 'dusk' | 'night',
     clubBeatActive: boolean,
+    nearClubLight?: boolean,
   ) => {
     fireworkActive: boolean;
     auroraBoost: number;
@@ -212,12 +213,14 @@ export function buildNightClubAndLivingEvents(
   // Massive 8 x 8 LED Dance Floor
   const floorTileGeo = track(new THREE.BoxGeometry(1.72, 0.08, 1.72));
   const danceTileMats: THREE.MeshBasicMaterial[] = [];
+  const danceTileMeshes: THREE.Mesh[] = [];
   for (let gx = -3.5; gx <= 3.5; gx += 1) {
     for (let gz = -3.5; gz <= 2.5; gz += 1) {
       const mat = track(new THREE.MeshBasicMaterial({ color: 0xff3ea5 }));
       const tile = new THREE.Mesh(floorTileGeo, mat);
       tile.position.set(gx * 1.84, 0.25, gz * 1.84 + 0.2);
       danceTileMats.push(mat);
+      danceTileMeshes.push(tile);
       club.add(tile);
     }
   }
@@ -419,12 +422,10 @@ export function buildNightClubAndLivingEvents(
     club.add(sofa, table);
   }
 
-  // Dual Pulsing Club Lights
-  const clubLight1 = new THREE.PointLight(0xff3ea5, 5.2, 28, 1.35);
-  clubLight1.position.set(-3.5, 5.8, 0.5);
-  const clubLight2 = new THREE.PointLight(0x22e8ff, 4.8, 28, 1.35);
-  clubLight2.position.set(3.5, 5.8, 2.0);
-  club.add(clubLight1, clubLight2);
+  // Single centered pulsing club PointLight (keeps global shader light count low)
+  const clubLight1 = new THREE.PointLight(0xff3ea5, 6.4, 34, 1.25);
+  clubLight1.position.set(0, 6.0, 1.0);
+  club.add(clubLight1);
 
   root.add(club);
 
@@ -676,47 +677,64 @@ export function buildNightClubAndLivingEvents(
         (m) => Math.hypot(pos.x - m.x, pos.z - m.z) < 9.5 && Math.abs(pos.y - m.y) < 4.5,
       ),
     launchFireworkSalvo,
-    update: (dt, elapsed, tod, clubBeatActive) => {
+    update: (dt, elapsed, tod, clubBeatActive, nearClubLight = true) => {
       const pulse = Math.pow(Math.abs(Math.sin(elapsed * 4.18)), 3.0);
-      discoBall.rotation.y += dt * 1.15;
-      deckL.rotation.y += dt * 3.5;
-      deckR.rotation.y -= dt * 3.1;
-      dj.position.y = 1.16 + Math.sin(elapsed * 8.3) * 0.07;
-      djArmL.rotation.x = -0.8 + Math.sin(elapsed * 6.2) * 0.65;
-      djArmR.rotation.x = -0.8 + Math.cos(elapsed * 6.2) * 0.65;
-      bartender.position.y = 0.22 + Math.abs(Math.sin(elapsed * 3.0)) * 0.04;
 
-      for (let i = 0; i < danceTileMats.length; i++) {
-        const hue = (elapsed * 0.24 + (i % 8) * 0.07 + Math.floor(i / 8) * 0.05) % 1;
-        const light = 0.34 + 0.34 * pulse * (0.5 + 0.5 * Math.sin(elapsed * 5 + i * 0.7));
-        danceTileMats[i].color.setHSL(hue, 0.96, light);
+      for (let i = 0; i < danceTileMeshes.length; i++) {
+        danceTileMeshes[i].visible = nearClubLight;
       }
-
       for (let i = 0; i < eqBars.length; i++) {
-        const s = 0.7 + (1.3 + 2.9 * Math.abs(Math.sin(elapsed * 6.4 + i * 0.58))) * (clubBeatActive ? 1.2 : 0.72);
-        eqBars[i].scale.y = s;
-        eqBars[i].position.y = 1.3 + s * 0.5;
+        eqBars[i].visible = nearClubLight;
       }
-
       for (let i = 0; i < laserCones.length; i++) {
-        const cone = laserCones[i];
-        cone.rotation.z = Math.sin(elapsed * 1.65 + i * 1.1) * 0.64;
-        cone.rotation.x = -0.35 + Math.cos(elapsed * 1.3 + i * 1.5) * 0.38;
+        laserCones[i].visible = nearClubLight;
       }
-
-      // Animate 8 dancing NPCs
       for (const d of dancers) {
-        const t = elapsed * 6.5 + d.phase;
-        d.group.position.y = d.baseY + Math.abs(Math.sin(t)) * 0.22;
-        d.group.rotation.y += d.spinSpeed * dt;
-        d.armL.rotation.z = 0.4 + Math.sin(t) * 0.9;
-        d.armR.rotation.z = -0.4 - Math.cos(t) * 0.9;
+        d.group.visible = nearClubLight;
       }
+      discoGroup.visible = nearClubLight;
 
-      clubLight1.intensity = 3.2 + pulse * 5.2;
-      clubLight1.color.setHSL((elapsed * 0.16) % 1, 0.95, 0.58);
-      clubLight2.intensity = 2.8 + pulse * 4.8;
-      clubLight2.color.setHSL((elapsed * 0.16 + 0.45) % 1, 0.95, 0.58);
+      if (nearClubLight) {
+        discoBall.rotation.y += dt * 1.15;
+        deckL.rotation.y += dt * 3.5;
+        deckR.rotation.y -= dt * 3.1;
+        dj.position.y = 1.16 + Math.sin(elapsed * 8.3) * 0.07;
+        djArmL.rotation.x = -0.8 + Math.sin(elapsed * 6.2) * 0.65;
+        djArmR.rotation.x = -0.8 + Math.cos(elapsed * 6.2) * 0.65;
+        bartender.position.y = 0.22 + Math.abs(Math.sin(elapsed * 3.0)) * 0.04;
+
+        for (let i = 0; i < danceTileMats.length; i++) {
+          const hue = (elapsed * 0.24 + (i % 8) * 0.07 + Math.floor(i / 8) * 0.05) % 1;
+          const light = 0.34 + 0.34 * pulse * (0.5 + 0.5 * Math.sin(elapsed * 5 + i * 0.7));
+          danceTileMats[i].color.setHSL(hue, 0.96, light);
+        }
+
+        for (let i = 0; i < eqBars.length; i++) {
+          const s = 0.7 + (1.3 + 2.9 * Math.abs(Math.sin(elapsed * 6.4 + i * 0.58))) * (clubBeatActive ? 1.2 : 0.72);
+          eqBars[i].scale.y = s;
+          eqBars[i].position.y = 1.3 + s * 0.5;
+        }
+
+        for (let i = 0; i < laserCones.length; i++) {
+          const cone = laserCones[i];
+          cone.rotation.z = Math.sin(elapsed * 1.65 + i * 1.1) * 0.64;
+          cone.rotation.x = -0.35 + Math.cos(elapsed * 1.3 + i * 1.5) * 0.38;
+        }
+
+        // Animate 8 dancing NPCs
+        for (const d of dancers) {
+          const t = elapsed * 6.5 + d.phase;
+          d.group.position.y = d.baseY + Math.abs(Math.sin(t)) * 0.22;
+          d.group.rotation.y += d.spinSpeed * dt;
+          d.armL.rotation.z = 0.4 + Math.sin(t) * 0.9;
+          d.armR.rotation.z = -0.4 - Math.cos(t) * 0.9;
+        }
+
+        clubLight1.intensity = 4.2 + pulse * 6.2;
+        clubLight1.color.setHSL((elapsed * 0.16) % 1, 0.95, 0.58);
+      } else {
+        clubLight1.intensity = 0;
+      }
 
       const blink = Math.floor(elapsed * 6) % 2 === 0;
       for (const p of plowEntries) {

@@ -6,7 +6,7 @@ import { CityMapModal } from './components/CityMapModal';
 import { MetroMapModal } from './components/MetroMapModal';
 import { SmartphoneModal } from './components/SmartphoneModal';
 import { MultiplayerModal } from './components/MultiplayerModal';
-import { Smartphone, Users, Sparkles, Music, Disc3, Snowflake, ArrowUp, Wrench, Droplets, Paintbrush, Orbit } from 'lucide-react';
+import { Smartphone, Users, Sparkles, Music, Disc3, Snowflake, ArrowUp, Wrench, Droplets, Paintbrush, Orbit, X } from 'lucide-react';
 import { kyivAudio, RADIO_STATIONS } from './audio/kyivAudio';
 import type { DroneShowShape } from './multiplayer/mpClient';
 import {
@@ -338,17 +338,54 @@ export default function App() {
   const [showDroneMenu, setShowDroneMenu] = useState(false);
   const [sprayColor, setSprayColor] = useState('#ff3ea5');
   const [sprayText, setSprayText] = useState('KYIV');
+  const [showCornerFps, setShowCornerFps] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('kyiv_fps_badge_hidden_v1') !== '1';
+    } catch {
+      return true;
+    }
+  });
 
   const joystickRef = useRef({ x: 0, y: 0, sprint: false, pedalThrottle: 0 });
   const actionsRef = useRef<ViewportActions | null>(null);
 
-  const handleUpdateSettings = useCallback((next: GameSettings) => {
-    setSettings(next);
+  const handleUpdateSettings = useCallback(
+    (next: GameSettings) => {
+      if (next.showFps !== settings.showFps) {
+        setShowCornerFps(next.showFps);
+        try {
+          if (next.showFps) localStorage.removeItem('kyiv_fps_badge_hidden_v1');
+          else localStorage.setItem('kyiv_fps_badge_hidden_v1', '1');
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+      setSettings(next);
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+    },
+    [settings.showFps],
+  );
+
+  const handleCloseCornerFps = useCallback(() => {
+    setShowCornerFps(false);
     try {
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+      localStorage.setItem('kyiv_fps_badge_hidden_v1', '1');
     } catch {
       // Ignore storage quota errors
     }
+    setSettings((prev) => {
+      const next = { ...prev, showFps: false };
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
   }, []);
 
   useEffect(() => {
@@ -1034,6 +1071,32 @@ export default function App() {
         onThrowSnowball={() => actionsRef.current?.throwMpSnowball()}
         onTriggerFirework={() => actionsRef.current?.launchDniproFirework()}
       />
+
+      {/* Closable Corner FPS Counter */}
+      {showCornerFps && (
+        <div className="fixed right-2.5 top-2.5 z-50 flex items-center gap-1.5 rounded-lg border border-white/20 bg-slate-950/90 px-2.5 py-1 text-xs font-mono font-bold tabular-nums shadow-lg">
+          <span
+            className={
+              hud.fps >= 50
+                ? 'text-emerald-300'
+                : hud.fps >= 30
+                  ? 'text-amber-300'
+                  : 'text-rose-400'
+            }
+          >
+            {hud.fps} FPS
+          </span>
+          <button
+            type="button"
+            onClick={handleCloseCornerFps}
+            aria-label="Закрыть счётчик FPS"
+            title="Закрыть счётчик FPS (можно вернуть в настройках)"
+            className="flex h-4 w-4 items-center justify-center rounded bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white cursor-pointer"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
 
       {/* Quick Right-Side Action Triggers: Smartphone, Online Friends & Dnipro Fireworks */}
       <div className="fixed right-3 top-20 z-30 flex flex-col gap-1.5 items-end">

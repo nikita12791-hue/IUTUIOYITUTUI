@@ -693,7 +693,7 @@ export function createSnowfall(
   scene: THREE.Scene,
   textures: KyivTextureLibrary,
 ): SnowfallSystem {
-  const count = 900;
+  const count = 520;
   const area = 76;
   const height = 42;
   const positions = new Float32Array(count * 3);

@@ -558,7 +558,7 @@ export function KyivViewport({
 
     let activeRenderer: THREE.WebGLRenderer | null = null;
     const rendererAttempts: THREE.WebGLRendererParameters[] = [
-      { antialias: true, powerPreference: 'default', failIfMajorPerformanceCaveat: false },
+      { antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false },
       { antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false },
     ];
     for (const opts of rendererAttempts) {
@@ -595,12 +595,12 @@ export function KyivViewport({
     const height = container.clientHeight || window.innerHeight;
 
     renderer.setSize(width, height);
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.25));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = !isSoftwareGl;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = !isSoftwareGl;
 
@@ -744,7 +744,7 @@ export function KyivViewport({
         'KyivCityInfill',
       ],
       alwaysVisibleTileRoots: ['KyivTerrain'],
-      tileSize: 160,
+      tileSize: 260,
     });
     let lastShadowSnapX = Infinity;
     let lastShadowSnapZ = Infinity;
@@ -1174,7 +1174,7 @@ export function KyivViewport({
           ? 0.75
           : s.graphicsQuality === 'medium'
             ? 1.0
-            : Math.min(window.devicePixelRatio, 1.5);
+            : Math.min(window.devicePixelRatio, 1.25);
       renderer.setPixelRatio(targetPr);
       renderer.shadowMap.enabled = !isSoftwareGl && s.shadowsEnabled;
       keyLight.castShadow = !isSoftwareGl && s.shadowsEnabled;
@@ -5205,7 +5205,7 @@ export function KyivViewport({
           if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
         }
       }
-      shadowRefreshTick = (shadowRefreshTick + 1) % 6;
+      shadowRefreshTick = (shadowRefreshTick + 1) % 12;
       const shadowVehicleMoving =
         (isDrivingCar && Math.abs(car.speed) > 0.15) ||
         isRidingFunicular ||
@@ -5827,6 +5827,11 @@ export function KyivViewport({
       const isNightOrDuskNow = tod === 'dusk' || tod === 'night';
       landmarks.newPlaces.setFireworksNightMode(isNightOrDuskNow);
       landmarks.updateAnimatedLandmarks(dt, playerPos, isDay);
+      const viewRefPos = isDroneMode
+        ? dronePos
+        : isFlyingHeli || isFlyingPlane || isFlyingBalloon
+          ? camera.position
+          : playerPos;
       population.update(
         dt,
         playerPos,
@@ -5834,6 +5839,7 @@ export function KyivViewport({
         elapsedTotal,
         isNightOrDuskNow,
         () => ambientAudio.playCarHorn(),
+        viewRefPos,
       );
       const honkingNow = Boolean(keys['KeyH']);
       if (isDrivingCar && honkingNow) {
@@ -5888,7 +5894,15 @@ export function KyivViewport({
       const nearGraffitiNow = droneMurals.isNearGraffitiWall(playerPos);
       const nearRollerCoasterNow = rollerCoaster.isNearStation(playerPos);
 
-      const evState = nightClubEvents.update(dt, elapsedTotal, tod, clubMusicOn && nearClubNow);
+      const nearClubLightNow =
+        (viewRefPos.x - 77) * (viewRefPos.x - 77) + (viewRefPos.z - 44) * (viewRefPos.z - 44) < 62 * 62;
+      const evState = nightClubEvents.update(
+        dt,
+        elapsedTotal,
+        tod,
+        clubMusicOn && nearClubNow,
+        nearClubLightNow,
+      );
       const tsState = trafficService.update(dt, elapsedTotal, playerPos);
       droneMurals.update(dt, elapsedTotal);
       rollerCoaster.update(dt, elapsedTotal);

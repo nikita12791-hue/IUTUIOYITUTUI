@@ -78,6 +78,7 @@ export interface KyivPopulationSystem {
     elapsedSec?: number,
     isNightOrDusk?: boolean,
     onHonk?: () => void,
+    viewPos?: THREE.Vector3,
   ) => void;
   dispose: () => void;
 }
@@ -305,19 +306,23 @@ export function createKyivPopulation(
       [362.0, -232],
       [302.0, -232],
     ],
-    // 12: Osokorky avenue loop
+    // 12: Osokorky inner cross-avenue loop (100% on real asphalt roads!)
     [
-      [242.0, -384],
-      [320.0, -384],
-      [320.0, -410],
-      [242.0, -410],
+      [246.0, -378],
+      [456.0, -378],
+      [456.0, -330],
+      [370.0, -330],
+      [370.0, -501],
+      [300.0, -501],
+      [300.0, -330],
+      [246.0, -330],
     ],
-    // 13: Troieshchyna broad residential loop
+    // 13: Troieshchyna central avenues loop (100% on real asphalt z=368, z=456, x=276, x=468!)
     [
-      [266.0, 376],
-      [372.0, 376],
-      [372.0, 412],
-      [266.0, 412],
+      [276.0, 368],
+      [468.0, 368],
+      [468.0, 456],
+      [276.0, 456],
     ],
     // 14: Full Obolon & Park Natalka waterfront loop
     [
@@ -355,6 +360,91 @@ export function createKyivPopulation(
       [456.0, -330],
       [456.0, -432],
       [246.0, -432],
+    ],
+    // 18: Troieshchyna south residential avenues (z=456, z=532, z=578, x=276, x=372, x=468)
+    [
+      [276.0, 456],
+      [372.0, 456],
+      [372.0, 532],
+      [468.0, 532],
+      [468.0, 578],
+      [276.0, 578],
+    ],
+    // 19: VDNG Winter Country avenue shuttle
+    [
+      [-130.0, -345],
+      [-40.0, -345],
+      [-40.0, -384],
+      [-40.0, -345],
+    ],
+    // 20: Central Railway Station (Vokzalna) avenue shuttle
+    [
+      [-182.0, -175],
+      [-40.0, -175],
+      [-40.0, -152],
+      [-40.0, -246],
+      [-40.0, -175],
+    ],
+    // 21: Zhuliany Airport <-> Center avenue
+    [
+      [-268.0, -268],
+      [-40.0, -268],
+      [-40.0, -246],
+      [27.5, -246],
+      [27.5, -318],
+      [-40.0, -318],
+      [-40.0, -268],
+    ],
+    // 22: Victory Square / National Circus avenues
+    [
+      [-352.0, -64],
+      [-244.0, -64],
+      [-318.0, -64],
+      [-318.0, -130],
+      [-318.0, 8],
+      [-318.0, -64],
+    ],
+    // 23: Kyiv Zoo <-> Podil avenue
+    [
+      [-178.0, 244],
+      [-70.0, 244],
+      [-70.0, 198],
+      [-26.0, 198],
+      [-26.0, 244],
+      [-70.0, 244],
+    ],
+    // 24: Pushcha-Vodytsia <-> Pochaina <-> Naberezhna corridor
+    [
+      [-216.0, 446],
+      [27.5, 446],
+      [27.5, 408],
+      [-98.0, 408],
+      [-98.0, 446],
+    ],
+    // 25: Boryspil Airport terminal shuttle road (z=186)
+    [
+      [226.0, 186],
+      [290.0, 186],
+      [290.0, 183],
+      [226.0, 183],
+    ],
+    // 26: ЖК «Веселка» (Nastya's home) & Respublika Park perimeter loop
+    [
+      [-194.0, -742],
+      [-194.0, -868],
+      [-48.0, -868],
+      [-48.0, -742],
+    ],
+    // 27: Darnytsia <-> Comfort Town <-> Osokorky north link
+    [
+      [246.0, -108],
+      [406.0, -108],
+      [300.0, -108],
+      [300.0, -330],
+      [370.0, -330],
+      [370.0, -289],
+      [300.0, -289],
+      [300.0, -108],
     ],
   ];
 
@@ -466,15 +556,25 @@ export function createKyivPopulation(
     side: THREE.DoubleSide,
   }));
 
-  for (let i = 0; i < 112; i++) {
-    const isPolice = i % 9 === 0;
-    const isPlow = !isPolice && i % 11 === 0;
-    const isBus = !isPolice && !isPlow && i % 8 === 0;
+  const totalTrafficCars = 180;
+  for (let i = 0; i < totalTrafficCars; i++) {
+    const isPolice = i % 10 === 0;
+    const isPlow = !isPolice && i % 12 === 0;
+    const isBus = !isPolice && !isPlow && i % 7 === 0;
     const rIdx = i % carRoutes.length;
     const route = carRoutes[rIdx];
     const segLengths = routeSegLengths[rIdx];
-    const segIdx = Math.floor(i / carRoutes.length) % route.length;
-    const segDist = ((i * 19) % Math.max(10, Math.floor(segLengths[segIdx] * 0.65)));
+    // Spread cars evenly across the FULL perimeter length of each route (zero bunching!)
+    const routeOrder = Math.floor(i / carRoutes.length);
+    const carsOnThisRoute = Math.ceil((totalTrafficCars - rIdx) / carRoutes.length);
+    const totalLen = segLengths.reduce((acc, v) => acc + v, 0);
+    let targetDist = (((routeOrder + 0.17) / Math.max(1, carsOnThisRoute)) * totalLen) % totalLen;
+    let segIdx = 0;
+    while (segIdx < segLengths.length - 1 && targetDist >= segLengths[segIdx]) {
+      targetDist -= segLengths[segIdx];
+      segIdx++;
+    }
+    const segDist = targetDist;
 
     const [ax, az] = route[segIdx];
     const [bx, bz] = route[(segIdx + 1) % route.length];
@@ -1444,18 +1544,36 @@ export function createKyivPopulation(
 
   const pedestrians: PedestrianNpc[] = [];
 
-  for (let i = 0; i < 420; i++) {
-    const cfg = pedConfigs[i % pedConfigs.length];
+  const totalPedestrians = 680;
+  for (let i = 0; i < totalPedestrians; i++) {
+    const rIdx = i % pedConfigs.length;
+    const cfg = pedConfigs[rIdx];
     const route = cfg.path;
-    const startIdx = i % route.length;
+    // Distribute pedestrians evenly along EVERY segment (no endpoint bunching!)
+    const orderOnRoute = Math.floor(i / pedConfigs.length);
+    const pedsOnRoute = Math.ceil((totalPedestrians - rIdx) / pedConfigs.length);
+    const segLens = route.map((pt, idx) => {
+      const next = route[(idx + 1) % route.length];
+      return Math.hypot(next[0] - pt[0], next[1] - pt[1]);
+    });
+    const isTwoPt = route.length === 2;
+    const activeSegCount = isTwoPt ? 1 : route.length;
+    const totalLen = segLens.slice(0, activeSegCount).reduce((a, b) => a + b, 0) || 1;
+    let distAlong = (((orderOnRoute + 0.25) / Math.max(1, pedsOnRoute)) * totalLen) % totalLen;
+    let startIdx = 0;
+    while (startIdx < activeSegCount - 1 && distAlong >= segLens[startIdx]) {
+      distAlong -= segLens[startIdx];
+      startIdx++;
+    }
     const nextIdx = (startIdx + 1) % route.length;
-    const [sx, sz] = route[startIdx];
+    const [ax, az] = route[startIdx];
     const [nx, nz] = route[nextIdx];
+    const frac = segLens[startIdx] > 0.01 ? distAlong / segLens[startIdx] : 0;
 
-    const jitterX = ((i % 3) - 1) * 0.14;
-    const jitterZ = (((i >> 1) % 3) - 1) * 0.14;
-    const px = sx + jitterX;
-    const pz = sz + jitterZ;
+    const jitterX = ((i % 3) - 1) * 0.42;
+    const jitterZ = (((i >> 1) % 3) - 1) * 0.42;
+    const px = ax + (nx - ax) * frac + jitterX;
+    const pz = az + (nz - az) * frac + jitterZ;
 
     // Assign realistic street life habits: coffee drinkers, snackers, more smokers, normal strollers
     const behavior: PedBehavior =
@@ -2301,6 +2419,56 @@ export function createKyivPopulation(
     });
   }
 
+  // =========================================================================
+  // DISTANT INSTANCED LOD PROXIES (only 4 draw calls for ALL 180 cars & 680 peds!)
+  // Detailed multi-part 3D groups render close-up; instanced silhouettes fill the whole city & drone view.
+  // =========================================================================
+  const lodDummy = new THREE.Object3D();
+  const lodColor = new THREE.Color();
+  const farCarBodyMat = track(new THREE.MeshLambertMaterial({ color: 0xffffff }));
+  const farCarCabMat = track(new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+  const farCarBodyGeo = track(new THREE.BoxGeometry(1.9, 0.7, 4.2));
+  const farCarCabGeo = track(new THREE.BoxGeometry(1.6, 0.55, 2.0));
+  const farCarBodyInst = new THREE.InstancedMesh(farCarBodyGeo, farCarBodyMat, trafficCars.length);
+  const farCarCabInst = new THREE.InstancedMesh(farCarCabGeo, farCarCabMat, trafficCars.length);
+  farCarBodyInst.frustumCulled = false;
+  farCarCabInst.frustumCulled = false;
+  for (let i = 0; i < trafficCars.length; i++) {
+    const tc = trafficCars[i];
+    if (tc.isPolice) lodColor.setHex(0xf8fafc);
+    else if (tc.isPlow) lodColor.setHex(0xea580c);
+    else if (tc.isBus) lodColor.setHex(0xeab308);
+    else lodColor.setHex(carColors[i % carColors.length]);
+    farCarBodyInst.setColorAt(i, lodColor);
+    lodDummy.position.set(0, -100, 0);
+    lodDummy.scale.set(0, 0, 0);
+    lodDummy.updateMatrix();
+    farCarBodyInst.setMatrixAt(i, lodDummy.matrix);
+    farCarCabInst.setMatrixAt(i, lodDummy.matrix);
+  }
+  if (farCarBodyInst.instanceColor) farCarBodyInst.instanceColor.needsUpdate = true;
+  root.add(farCarBodyInst, farCarCabInst);
+
+  const farPedBodyMat = track(new THREE.MeshLambertMaterial({ color: 0xffffff }));
+  const farPedHeadMat = track(new THREE.MeshLambertMaterial({ color: 0xf1c2a0 }));
+  const farPedBodyGeo = track(new THREE.BoxGeometry(0.48, 1.32, 0.34));
+  const farPedHeadGeo = track(new THREE.BoxGeometry(0.32, 0.32, 0.32));
+  const farPedBodyInst = new THREE.InstancedMesh(farPedBodyGeo, farPedBodyMat, pedestrians.length);
+  const farPedHeadInst = new THREE.InstancedMesh(farPedHeadGeo, farPedHeadMat, pedestrians.length);
+  farPedBodyInst.frustumCulled = false;
+  farPedHeadInst.frustumCulled = false;
+  for (let i = 0; i < pedestrians.length; i++) {
+    lodColor.setHex(coatColors[i % coatColors.length]);
+    farPedBodyInst.setColorAt(i, lodColor);
+    lodDummy.position.set(0, -100, 0);
+    lodDummy.scale.set(0, 0, 0);
+    lodDummy.updateMatrix();
+    farPedBodyInst.setMatrixAt(i, lodDummy.matrix);
+    farPedHeadInst.setMatrixAt(i, lodDummy.matrix);
+  }
+  if (farPedBodyInst.instanceColor) farPedBodyInst.instanceColor.needsUpdate = true;
+  root.add(farPedBodyInst, farPedHeadInst);
+
   let elapsedTrafficTime = 0;
   scene.add(root);
 
@@ -2333,7 +2501,10 @@ export function createKyivPopulation(
       elapsedSec = 0,
       isNightOrDusk = false,
       onHonk?: () => void,
+      viewPos?: THREE.Vector3,
     ) => {
+      const refPos = viewPos ?? playerPos;
+      const isPlayerGroundedView = !viewPos || viewPos === playerPos;
       const blinkerOn = Math.floor(elapsedSec * 3.0) % 2 === 0;
       // Update Traffic Cars along exact lane segments
       for (let i = 0; i < trafficCars.length; i++) {
@@ -2365,7 +2536,7 @@ export function createKyivPopulation(
         // 1. Player car / pedestrian blocking (honk when pedestrian steps right into lane!)
         if (checkAhead(playerCarPos.x, playerCarPos.z, c.isBus ? 8.5 : 7.0, 2.2)) {
           desiredSpeed = 0;
-        } else if (playerPos.y < 1.5 && checkAhead(playerPos.x, playerPos.z, 7.5, 2.0)) {
+        } else if (isPlayerGroundedView && playerPos.y < 1.5 && checkAhead(playerPos.x, playerPos.z, 7.5, 2.0)) {
           desiredSpeed = 0;
           if (onHonk && Math.hypot(playerPos.x - c.x, playerPos.z - c.z) < 9.5) {
             onHonk();
@@ -2419,6 +2590,7 @@ export function createKyivPopulation(
             for (let j = 0; j < trafficCars.length; j++) {
               if (i === j) continue;
               const other = trafficCars[j];
+              if (Math.abs(other.x - c.x) > 13.5 || Math.abs(other.z - c.z) > 13.5) continue;
               const dot = Math.cos(c.heading - other.heading);
               if (dot > 0.45 && checkAhead(other.x, other.z, safeGap, 2.2)) {
                 desiredSpeed = Math.min(desiredSpeed, other.speed * 0.85);
@@ -2447,20 +2619,21 @@ export function createKyivPopulation(
         c.z = naz + nuz * c.segDist;
 
         const cy = trafficSurfaceY(c.x, c.z, 0);
-        c.group.position.set(c.x, cy, c.z);
-        c.group.rotation.y = c.heading;
-
-        const cdx = c.x - playerPos.x;
-        const cdz = c.z - playerPos.z;
-        const carVis = cdx * cdx + cdz * cdz < 240 * 240;
-        c.group.visible = carVis;
-        if (carVis) {
+        const cdx = c.x - refPos.x;
+        const cdz = c.z - refPos.z;
+        const carDistSq = cdx * cdx + cdz * cdz;
+        const carDetailed = carDistSq < 62 * 62;
+        const carProxy = !carDetailed && carDistSq < 1250 * 1250;
+        c.group.visible = carDetailed;
+        if (carDetailed) {
+          c.group.position.set(c.x, cy, c.z);
+          c.group.rotation.y = c.heading;
           const spinDelta = (c.speed / 0.32) * dt;
           for (let w = 0; w < c.wheels.length; w++) {
             c.wheels[w].rotation.x -= spinDelta;
           }
           if (c.headlightCone) {
-            c.headlightCone.visible = isNightOrDusk;
+            c.headlightCone.visible = isNightOrDusk && carDistSq < 55 * 55;
           }
           if (c.turnBlinkL && c.turnBlinkR) {
             let sigL = false;
@@ -2498,7 +2671,29 @@ export function createKyivPopulation(
             c.amberHalo.visible = flashOn;
           }
         }
+        if (carProxy) {
+          const sx = c.isBus ? 1.15 : c.isPlow ? 1.08 : 1.0;
+          const sy = c.isBus ? 2.25 : c.isPlow ? 1.55 : 1.0;
+          const sz = c.isBus ? 1.52 : c.isPlow ? 1.15 : 1.0;
+          lodDummy.position.set(c.x, cy + (c.isBus ? 1.05 : 0.62), c.z);
+          lodDummy.rotation.set(0, c.heading, 0);
+          lodDummy.scale.set(sx, sy, sz);
+          lodDummy.updateMatrix();
+          farCarBodyInst.setMatrixAt(i, lodDummy.matrix);
+          lodDummy.position.set(c.x, cy + (c.isBus ? 1.65 : 1.12), c.z);
+          lodDummy.scale.set(c.isBus ? 0 : sx, c.isBus ? 0 : 1.0, c.isBus ? 0 : sz);
+          lodDummy.updateMatrix();
+          farCarCabInst.setMatrixAt(i, lodDummy.matrix);
+        } else {
+          lodDummy.position.set(0, -100, 0);
+          lodDummy.scale.set(0, 0, 0);
+          lodDummy.updateMatrix();
+          farCarBodyInst.setMatrixAt(i, lodDummy.matrix);
+          farCarCabInst.setMatrixAt(i, lodDummy.matrix);
+        }
       }
+      farCarBodyInst.instanceMatrix.needsUpdate = true;
+      farCarCabInst.instanceMatrix.needsUpdate = true;
 
       // Update Sidewalk Pedestrians (ping-pong on 2-point blocks, loop on 4-point plazas)
       for (let i = 0; i < pedestrians.length; i++) {
@@ -2533,30 +2728,34 @@ export function createKyivPopulation(
           ? groundHeightAt(p.x, p.z, p.y)
           : trafficSurfaceY(p.x, p.z, p.y);
 
-        const pdx = p.x - playerPos.x;
-        const pdz = p.z - playerPos.z;
+        const pdx = p.x - refPos.x;
+        const pdz = p.z - refPos.z;
         const pDistSq = pdx * pdx + pdz * pdz;
-        const pedVis = pDistSq < 175 * 175;
-        p.group.visible = pedVis;
-        if (pedVis) {
+        const pedDetailed = pDistSq < 38 * 38;
+        const pedProxy = !pedDetailed && pDistSq < 780 * 780;
+        p.group.visible = pedDetailed;
+        if (pedDetailed) {
           p.group.position.set(p.x, py, p.z);
           p.group.rotation.y = p.heading;
-          p.faceGroup.visible = pDistSq < 26 * 26;
-          p.walkPhase += dt * p.speed * 3.4;
-          const swing = Math.sin(p.walkPhase) * 0.48;
-          p.leftLeg.rotation.x = swing;
-          p.rightLeg.rotation.x = -swing;
-          p.leftArm.rotation.x = -swing * 0.7;
+          p.faceGroup.visible = pDistSq < 20 * 20;
+          if (pDistSq < 38 * 38) {
+            p.walkPhase += dt * p.speed * 3.4;
+            const swing = Math.sin(p.walkPhase) * 0.48;
+            p.leftLeg.rotation.x = swing;
+            p.rightLeg.rotation.x = -swing;
+            p.leftArm.rotation.x = -swing * 0.7;
 
-          if (p.behavior === 'normal') {
-            if (pDistSq < 20.25 && playerPos.y < 4.0) {
-              // Friendly passerby waves at player when nearby
-              p.rightArm.rotation.x = -2.35;
-              p.rightArm.rotation.z = -0.35 + Math.sin(elapsedSec * 9.0 + i) * 0.28;
-            } else {
-              p.rightArm.rotation.x = swing * 0.7;
-              p.rightArm.rotation.z = 0;
-            }
+            if (p.behavior === 'normal') {
+              const gdx = p.x - playerPos.x;
+              const gdz = p.z - playerPos.z;
+              if (isPlayerGroundedView && gdx * gdx + gdz * gdz < 20.25 && playerPos.y < 4.0) {
+                // Friendly passerby waves at player when nearby
+                p.rightArm.rotation.x = -2.35;
+                p.rightArm.rotation.z = -0.35 + Math.sin(elapsedSec * 9.0 + i) * 0.28;
+              } else {
+                p.rightArm.rotation.x = swing * 0.7;
+                p.rightArm.rotation.z = 0;
+              }
           } else {
             p.actionPhase += dt;
             const cycle = p.actionPhase % 5.6;
@@ -2580,8 +2779,27 @@ export function createKyivPopulation(
               }
             }
           }
+          }
+        }
+        if (pedProxy) {
+          lodDummy.position.set(p.x, py + 0.76, p.z);
+          lodDummy.rotation.set(0, p.heading, 0);
+          lodDummy.scale.set(1, 1, 1);
+          lodDummy.updateMatrix();
+          farPedBodyInst.setMatrixAt(i, lodDummy.matrix);
+          lodDummy.position.set(p.x, py + 1.56, p.z);
+          lodDummy.updateMatrix();
+          farPedHeadInst.setMatrixAt(i, lodDummy.matrix);
+        } else {
+          lodDummy.position.set(0, -100, 0);
+          lodDummy.scale.set(0, 0, 0);
+          lodDummy.updateMatrix();
+          farPedBodyInst.setMatrixAt(i, lodDummy.matrix);
+          farPedHeadInst.setMatrixAt(i, lodDummy.matrix);
         }
       }
+      farPedBodyInst.instanceMatrix.needsUpdate = true;
+      farPedHeadInst.instanceMatrix.needsUpdate = true;
 
       // Update Hand-in-Hand Pedestrian Couples
       for (let i = 0; i < couples.length; i++) {
@@ -2611,10 +2829,10 @@ export function createKyivPopulation(
         const onBridge = !cp.glassBridge && cp.x >= 33.0 && cp.x <= 149.2 && cp.z >= 2.0 && cp.z <= 8.0;
         const cy = onBridge ? bridgeHeightAt(cp.x) : cp.y;
 
-        const cdx = cp.x - playerPos.x;
-        const cdz = cp.z - playerPos.z;
+        const cdx = cp.x - refPos.x;
+        const cdz = cp.z - refPos.z;
         const cDistSq = cdx * cdx + cdz * cdz;
-        const cVis = cDistSq < 165 * 165;
+        const cVis = cDistSq < 56 * 56;
         cp.p1.group.visible = cVis;
         cp.p2.group.visible = cVis;
 
@@ -2671,10 +2889,10 @@ export function createKyivPopulation(
         cy.x += fx * cy.speed * dt;
         cy.z += fz * cy.speed * dt;
 
-        const cdx = cy.x - playerPos.x;
-        const cdz = cy.z - playerPos.z;
+        const cdx = cy.x - refPos.x;
+        const cdz = cy.z - refPos.z;
         const cDistSq = cdx * cdx + cdz * cdz;
-        const cycVis = cDistSq < 95 * 95;
+        const cycVis = cDistSq < 56 * 56;
         cy.group.visible = cycVis;
 
         if (cycVis) {
@@ -2724,10 +2942,10 @@ export function createKyivPopulation(
         dw.x += fx * dw.speed * dt;
         dw.z += fz * dw.speed * dt;
 
-        const ddx = dw.x - playerPos.x;
-        const ddz = dw.z - playerPos.z;
+        const ddx = dw.x - refPos.x;
+        const ddz = dw.z - refPos.z;
         const distSq = ddx * ddx + ddz * ddz;
-        const vis = distSq < 95 * 95;
+        const vis = distSq < 52 * 52;
         dw.walker.group.visible = vis;
         dw.dogGroup.visible = vis;
         if (vis) {
@@ -2767,10 +2985,10 @@ export function createKyivPopulation(
       // Update Stationary Landmark Smokers (puffing cigarette + rising smoke)
       for (let i = 0; i < stationarySmokers.length; i++) {
         const sm = stationarySmokers[i];
-        const sdx = sm.x - playerPos.x;
-        const sdz = sm.z - playerPos.z;
+        const sdx = sm.x - refPos.x;
+        const sdz = sm.z - refPos.z;
         const sDistSq = sdx * sdx + sdz * sdz;
-        const sVis = sDistSq < 85 * 85;
+        const sVis = sDistSq < 44 * 44;
         sm.npc.group.visible = sVis;
         if (sVis) {
           sm.npc.faceGroup.visible = sDistSq < 26 * 26;
@@ -2825,10 +3043,10 @@ export function createKyivPopulation(
           const onBridge = p.x >= 33.0 && p.x <= 149.2 && p.z >= 2.0 && p.z <= 8.0;
           const py = onBridge ? bridgeHeightAt(p.x) : p.y;
 
-          const pdx = p.x - playerPos.x;
-          const pdz = p.z - playerPos.z;
+          const pdx = p.x - refPos.x;
+          const pdz = p.z - refPos.z;
           const pDistSq = pdx * pdx + pdz * pdz;
-          const vis = pDistSq < 110 * 110;
+          const vis = pDistSq < 54 * 54;
           p.group.visible = vis;
           if (vis) {
             p.walkPhase += dt * p.speed * (isJogger ? 2.9 : 3.2);
@@ -2875,9 +3093,9 @@ export function createKyivPopulation(
         m.group.rotation.y = m.heading;
         m.leanPivot.rotation.z = m.lean;
 
-        const mdx = m.x - playerPos.x;
-        const mdz = m.z - playerPos.z;
-        const mVis = mdx * mdx + mdz * mdz < 145 * 145;
+        const mdx = m.x - refPos.x;
+        const mdz = m.z - refPos.z;
+        const mVis = mdx * mdx + mdz * mdz < 72 * 72;
         m.group.visible = mVis;
         if (mVis) {
           const wSpin = (m.speed / 0.34) * dt;

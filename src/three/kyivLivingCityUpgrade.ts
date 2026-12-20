@@ -953,7 +953,7 @@ export function createKyivLivingCityUpgrade(
       for (let i = 0; i < pets.length; i++) {
         const pt = pets[i];
         const dSq = (pt.homeX - playerPos.x) ** 2 + (pt.homeZ - playerPos.z) ** 2;
-        pt.group.visible = dSq < 150 * 150;
+        pt.group.visible = dSq < 750 * 750;
         if (!pt.group.visible) continue;
         pt.tail.rotation.z = Math.sin(elapsedSec * (pt.isCat ? 2.4 : 8.5) + pt.phase) * (pt.isCat ? 0.25 : 0.45);
         pt.head.rotation.y = Math.sin(elapsedSec * 1.1 + pt.phase) * 0.28;
@@ -964,6 +964,12 @@ export function createKyivLivingCityUpgrade(
         const s = smokeParticles[i];
         s.age += dt;
         if (s.age >= s.life) s.age -= s.life;
+        const maxDist = s.endScale >= 10 ? 900 : 220;
+        const sdx = s.ox - playerPos.x;
+        const sdz = s.oz - playerPos.z;
+        const vis = sdx * sdx + sdz * sdz < maxDist * maxDist;
+        s.sprite.visible = vis;
+        if (!vis) continue;
         const t = s.age / s.life;
         const sc = THREE.MathUtils.lerp(s.startScale, s.endScale, t);
         s.sprite.scale.set(sc, sc, 1);
@@ -994,7 +1000,7 @@ export function createKyivLivingCityUpgrade(
       for (let i = 0; i < musicians.length; i++) {
         const m = musicians[i];
         const dist = Math.hypot(m.x - playerPos.x, m.z - playerPos.z);
-        m.group.visible = dist < 140;
+        m.group.visible = dist < 750;
         if (!m.group.visible) continue;
         m.body.rotation.z = Math.sin(elapsedSec * 2.4 + m.phase) * 0.06;
         for (let n = 0; n < m.noteSprites.length; n++) {
@@ -1012,7 +1018,7 @@ export function createKyivLivingCityUpgrade(
       // 8. Coffee vendor steam
       for (let i = 0; i < vendorSteam.length; i++) {
         const v = vendorSteam[i];
-        const vis = (v.x - playerPos.x) ** 2 + (v.z - playerPos.z) ** 2 < 120 * 120;
+        const vis = (v.x - playerPos.x) ** 2 + (v.z - playerPos.z) ** 2 < 700 * 700;
         for (let s = 0; s < v.sprites.length; s++) {
           const sp = v.sprites[s];
           sp.visible = vis;
@@ -1028,6 +1034,12 @@ export function createKyivLivingCityUpgrade(
       // 9. Braziers flickering glow & embers
       for (let i = 0; i < braziers.length; i++) {
         const br = braziers[i];
+        const bdx = br.x - playerPos.x;
+        const bdz = br.z - playerPos.z;
+        const bVis = bdx * bdx + bdz * bdz < 220 * 220;
+        br.lightGlow.visible = bVis;
+        for (let k = 0; k < br.sparks.length; k++) br.sparks[k].visible = bVis;
+        if (!bVis) continue;
         const fl = 0.85 + Math.sin(elapsedSec * 11 + br.phase) * 0.16;
         br.flame.scale.set(fl, 0.9 + Math.cos(elapsedSec * 13 + br.phase) * 0.18, fl);
         const gs = 2.8 + Math.sin(elapsedSec * 8 + br.phase) * 0.4;
@@ -1046,6 +1058,11 @@ export function createKyivLivingCityUpgrade(
       // 10. Kids tossing snowballs
       for (let i = 0; i < snowballPairs.length; i++) {
         const kp = snowballPairs[i];
+        const kdx = kp.ax - playerPos.x;
+        const kdz = kp.az - playerPos.z;
+        const kVis = kdx * kdx + kdz * kdz < 220 * 220;
+        kp.ball.visible = kVis;
+        if (!kVis) continue;
         const cyc = ((elapsedSec * 0.55 + kp.phase) % 2.0);
         const forward = cyc < 1.0;
         const t = forward ? cyc : cyc - 1.0;
