@@ -132,6 +132,53 @@ export class KyivAmbientAudio {
     }
   }
 
+  private lastHornAt = 0;
+
+  playCarHorn(): void {
+    if (!this.ctx || !this.masterGain || this.ctx.state !== 'running') return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastHornAt < 2600) return;
+    this.lastHornAt = nowMs;
+    const now = this.ctx.currentTime;
+    [415, 523].forEach((freq) => {
+      const osc = this.ctx!.createOscillator();
+      const g = this.ctx!.createGain();
+      osc.type = 'sawtooth';
+      const filter = this.ctx!.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 1100;
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.06, now + 0.03);
+      g.gain.setValueAtTime(0.055, now + 0.24);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(this.masterGain!);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    });
+  }
+
+  playSoftGuitarChord(): void {
+    if (!this.ctx || !this.masterGain || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    [220.0, 261.6, 329.6, 392.0].forEach((freq, idx) => {
+      const osc = this.ctx!.createOscillator();
+      const g = this.ctx!.createGain();
+      osc.type = 'triangle';
+      const st = now + idx * 0.055;
+      osc.frequency.setValueAtTime(freq, st);
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(0.045, st + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 1.3);
+      osc.connect(g);
+      g.connect(this.masterGain!);
+      osc.start(st);
+      osc.stop(st + 1.35);
+    });
+  }
+
   dispose(): void {
     if (this.ctx) {
       void this.ctx.close().catch(() => {});

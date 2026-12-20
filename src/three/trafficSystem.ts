@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { KyivTextureLibrary } from './textures';
 import { attachFaceDetails } from './faceBuilder';
 import { bridgeHeightAt, groundHeightAt } from './worldTerrain';
+import { getSyncedTrafficLight } from './kyivLivingCityUpgrade';
 
 interface TrafficCar {
   group: THREE.Group;
@@ -16,11 +17,20 @@ interface TrafficCar {
   speed: number;
   maxSpeed: number;
   isPolice?: boolean;
+  isBus?: boolean;
+  isPlow?: boolean;
   redBeacon?: THREE.Mesh;
   blueBeacon?: THREE.Mesh;
   redHalo?: THREE.Sprite;
   blueHalo?: THREE.Sprite;
+  amberBeacon?: THREE.Mesh;
+  amberHalo?: THREE.Sprite;
+  turnBlinkL?: THREE.Mesh[];
+  turnBlinkR?: THREE.Mesh[];
+  headlightCone?: THREE.Mesh;
   sirenPhase?: number;
+  stopPauseTimer?: number;
+  stopCooldown?: number;
 }
 
 type PedBehavior = 'normal' | 'coffee' | 'snack' | 'smoke';
@@ -65,6 +75,9 @@ export interface KyivPopulationSystem {
     dt: number,
     playerPos: THREE.Vector3,
     playerCarPos: THREE.Vector3,
+    elapsedSec?: number,
+    isNightOrDusk?: boolean,
+    onHonk?: () => void,
   ) => void;
   dispose: () => void;
 }
@@ -146,8 +159,34 @@ export function createKyivPopulation(
     }),
   );
 
-  // Routes strictly stay on paved asphalt roads and bypass pedestrian Poshtova Square, Metro, Fair, and central Maidan Plaza
+  // Height helper so vehicles & pedestrians smoothly climb Paton Bridge, Podilsk-Voskresensky Bridge, Pedestrian Bridge & south belt
+  const trafficSurfaceY = (x: number, z: number, fallbackY = 0): number => {
+    // Pedestrian Bridge (x: 33..149.2, z: 2..8)
+    if (x >= 33.0 && x <= 149.2 && z >= 2.0 && z <= 8.0) {
+      return bridgeHeightAt(x);
+    }
+    // Paton Bridge (z: -386..-370, x: 27..235, deckY = 2.6)
+    if (z >= -386.5 && z <= -369.5 && x >= 27.0 && x <= 235.0) {
+      if (x < 36.6) return ((x - 27.0) / 9.6) * 2.6 + 0.04;
+      if (x > 225.4) return ((235.0 - x) / 9.6) * 2.6 + 0.04;
+      return 2.6 + 0.04;
+    }
+    // Podilsk-Voskresensky Bridge (z: 360..376, x: 34.5..249.5, deckY = 3.2)
+    if (z >= 359.5 && z <= 376.5 && x >= 34.5 && x <= 249.5) {
+      if (x < 46.0) return ((x - 34.5) / 11.5) * 3.2 + 0.06;
+      if (x > 238.0) return ((249.5 - x) / 11.5) * 3.2 + 0.06;
+      return 3.2 + 0.06;
+    }
+    // South Holosiiv & Respublika Park paved belt
+    if (z < -720 && x >= -320 && x <= 195) {
+      return 0.1;
+    }
+    return fallbackY;
+  };
+
+  // Routes strictly stay on paved asphalt roads & bridges across the ENTIRE Kyiv map
   const carRoutes: [number, number][][] = [
+    // 0: Podil & Center full loop
     [
       [29.6, -314],
       [29.6, 322],
@@ -159,6 +198,7 @@ export function createKyivPopulation(
       [-40.2, -150],
       [29.6, -150],
     ],
+    // 1: Sahaidachnoho / Volodymyrska / Center loop
     [
       [29.6, -46],
       [29.6, 290],
@@ -175,6 +215,7 @@ export function createKyivPopulation(
       [-4.2, -112],
       [-4.2, -46],
     ],
+    // 2: Podil middle grid loop
     [
       [0.2, -114],
       [29.6, -114],
@@ -186,12 +227,134 @@ export function createKyivPopulation(
       [-4.2, -50],
       [-4.2, -114],
     ],
+    // 3: Kontraktova <-> Kostiantynivska loop
     [
       [-24.0, 86],
       [-24.0, 322],
       [25.5, 322],
       [25.5, 126],
       [-24.0, 126],
+    ],
+    // 4: Naberezhna <-> z=446 <-> Obolon Park Natalka road
+    [
+      [29.6, 244],
+      [29.6, 444.2],
+      [59.8, 444.2],
+      [59.8, 562],
+      [55.6, 562],
+      [55.6, 447.8],
+      [25.5, 447.8],
+      [25.5, 244],
+    ],
+    // 5: Pochaina <-> Elite JK Boulevard (x=-152..-48, z=355..446)
+    [
+      [-48, 355],
+      [-48, 446],
+      [-152, 446],
+      [-152, 355],
+    ],
+    // 6: Pochaina <-> Naberezhna <-> z=408 connector
+    [
+      [25.5, 408],
+      [25.5, 446],
+      [-98, 446],
+      [-98, 408],
+    ],
+    // 7: Paton Bridge <-> Naberezhna <-> Center south (east/west shuttle)
+    [
+      [27.5, -374.5],
+      [232, -374.5],
+      [232, -381.5],
+      [27.5, -381.5],
+      [-40, -381.5],
+      [-40, -318],
+      [27.5, -318],
+    ],
+    // 8: Podilsk-Voskresensky Bridge shuttle (Podil <-> Troieshchyna)
+    [
+      [35, 364.8],
+      [249, 364.8],
+      [249, 371.2],
+      [35, 371.2],
+    ],
+    // 9: Respublika Park <-> Roller Coaster <-> South Holosiiv Blvd (z=-868)
+    [
+      [-285.5, -742],
+      [-194, -742],
+      [-194, -866],
+      [178, -866],
+      [178, -870],
+      [-285.5, -870],
+    ],
+    // 10: Darnytsia <-> Comfort Town cross boulevard
+    [
+      [298.0, -168],
+      [298.0, -48],
+      [302.0, -48],
+      [302.0, -106],
+      [406.0, -106],
+      [406.0, -110],
+      [245.0, -110],
+      [245.0, -106],
+      [298.0, -106],
+    ],
+    // 11: Comfort Town inner colorful residential loop
+    [
+      [302.0, -172],
+      [362.0, -172],
+      [362.0, -232],
+      [302.0, -232],
+    ],
+    // 12: Osokorky avenue loop
+    [
+      [242.0, -384],
+      [320.0, -384],
+      [320.0, -410],
+      [242.0, -410],
+    ],
+    // 13: Troieshchyna broad residential loop
+    [
+      [266.0, 376],
+      [372.0, 376],
+      [372.0, 412],
+      [266.0, 412],
+    ],
+    // 14: Full Obolon & Park Natalka waterfront loop
+    [
+      [27.5, 446],
+      [64.0, 446],
+      [64.0, 562],
+      [27.5, 562],
+    ],
+    // 15: Center <-> Demiivska <-> Ocean Plaza <-> ЖК «Веселка» <-> Respublika Park south corridor
+    [
+      [-40.0, -384],
+      [-40.0, -544],
+      [-36.0, -544],
+      [-36.0, -742],
+      [-194.0, -742],
+      [-194.0, -868],
+      [-48.0, -868],
+      [-48.0, -742],
+      [-36.0, -742],
+      [-36.0, -638],
+      [-60.0, -638],
+      [-60.0, -544],
+      [-40.0, -544],
+    ],
+    // 16: Troieshchyna closed outer perimeter ring (all 3 NS avenues & N/S rims)
+    [
+      [276.0, 333],
+      [468.0, 333],
+      [468.0, 578],
+      [276.0, 578],
+    ],
+    // 17: Osokorky closed outer perimeter ring
+    [
+      [246.0, -330],
+      [456.0, -330],
+      [456.0, -432],
+      [246.0, -432],
     ],
   ];
 
@@ -264,8 +427,49 @@ export function createKyivPopulation(
     }),
   );
 
-  for (let i = 0; i < 22; i++) {
-    const isPolice = i % 5 === 0; // 5 patrolling Kyiv Police cruisers with flashing lightbars!
+  // Buses, snowplows, turn signals & headlight cone shared assets
+  const busBodyMat = track(new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.2 }));
+  const busStripeMat = track(new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 }));
+  const busWindowMat = track(new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0xffe4a1, emissiveIntensity: 0.42, roughness: 0.15 }));
+  const busChassisGeo = track(new THREE.BoxGeometry(2.15, 1.85, 6.4));
+  const busStripeGeo = track(new THREE.BoxGeometry(2.19, 0.28, 6.42));
+  const busWinGeo = track(new THREE.BoxGeometry(2.18, 0.65, 5.2));
+  const busSnowGeo = track(new THREE.BoxGeometry(1.95, 0.08, 5.9));
+
+  const plowOrangeMat = track(new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.38, metalness: 0.3 }));
+  const plowBladeMat = track(new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45, metalness: 0.55 }));
+  const plowCabGeo = track(new THREE.BoxGeometry(1.95, 1.25, 2.0));
+  const plowBedGeo = track(new THREE.BoxGeometry(2.05, 0.95, 2.9));
+  const plowBladeGeo = track(new THREE.BoxGeometry(2.75, 0.68, 0.16));
+  const amberBeaconMat = track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 2.2, roughness: 0.2 }));
+  const amberHaloMat = track(new THREE.SpriteMaterial({
+    map: textures.lampHalo,
+    color: 0xfbbf24,
+    transparent: true,
+    opacity: 0.85,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  }));
+
+  const turnOffMat = track(new THREE.MeshStandardMaterial({ color: 0x78350f, emissive: 0xf59e0b, emissiveIntensity: 0.0, roughness: 0.3 }));
+  const turnOnMat = track(new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xffa500, emissiveIntensity: 3.4, roughness: 0.2 }));
+  const turnGeo = track(new THREE.BoxGeometry(0.18, 0.12, 0.12));
+
+  const headlightConeGeo = track(new THREE.ConeGeometry(2.35, 9.2, 12, 1, true));
+  headlightConeGeo.rotateX(Math.PI * 0.5);
+  const headlightConeMat = track(new THREE.MeshBasicMaterial({
+    color: 0xfff3c4,
+    transparent: true,
+    opacity: 0.085,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  }));
+
+  for (let i = 0; i < 112; i++) {
+    const isPolice = i % 9 === 0;
+    const isPlow = !isPolice && i % 11 === 0;
+    const isBus = !isPolice && !isPlow && i % 8 === 0;
     const rIdx = i % carRoutes.length;
     const route = carRoutes[rIdx];
     const segLengths = routeSegLengths[rIdx];
@@ -284,71 +488,128 @@ export function createKyivPopulation(
     const sh = new THREE.Mesh(shadowGeo, shadowMat);
     sh.rotation.x = -Math.PI / 2;
     sh.position.y = 0.04;
+    if (isBus) sh.scale.set(1.22, 1.5, 1);
+    else if (isPlow) sh.scale.set(1.25, 1.25, 1);
     g.add(sh);
-
-    const body = new THREE.Mesh(
-      chassisGeo,
-      isPolice ? policeWhiteMat : carBodyMats[i % carBodyMats.length],
-    );
-    body.position.y = 0.54;
-    const cab = new THREE.Mesh(cabinGeo, isPolice ? policeNavyMat : glassMat);
-    cab.position.set(0, 1.04, 0.12);
-    g.add(body, cab);
 
     let redBeacon: THREE.Mesh | undefined;
     let blueBeacon: THREE.Mesh | undefined;
     let redHalo: THREE.Sprite | undefined;
     let blueHalo: THREE.Sprite | undefined;
+    let amberBeacon: THREE.Mesh | undefined;
+    let amberHalo: THREE.Sprite | undefined;
 
-    if (isPolice) {
-      const hoodAccent = new THREE.Mesh(policeHoodGeo, policeNavyMat);
-      hoodAccent.position.set(0, 0.81, -1.35);
-      const stripeBlue = new THREE.Mesh(policeStripeGeo, policeStripeMat);
-      stripeBlue.position.set(0, 0.58, 0.05);
-      const stripeYellow = new THREE.Mesh(policeYellowLineGeo, policeGoldMat);
-      stripeYellow.position.set(0, 0.48, 0.05);
-
-      const barBase = new THREE.Mesh(lightbarBaseGeo, trimMat);
-      barBase.position.set(0, 1.32, 0.1);
-      redBeacon = new THREE.Mesh(beaconCapGeo, policeRedMat.clone());
-      redBeacon.position.set(-0.34, 1.4, 0.1);
-      disposables.push(redBeacon.material as THREE.Material);
-      blueBeacon = new THREE.Mesh(beaconCapGeo, policeBlueMat.clone());
-      blueBeacon.position.set(0.34, 1.4, 0.1);
-      disposables.push(blueBeacon.material as THREE.Material);
-
-      redHalo = new THREE.Sprite(redHaloMat.clone());
-      redHalo.position.set(-0.42, 1.56, 0.1);
-      redHalo.scale.set(2.1, 2.1, 1);
-      disposables.push(redHalo.material as THREE.Material);
-
-      blueHalo = new THREE.Sprite(blueHaloMat.clone());
-      blueHalo.position.set(0.42, 1.56, 0.1);
-      blueHalo.scale.set(2.1, 2.1, 1);
-      disposables.push(blueHalo.material as THREE.Material);
-
-      g.add(hoodAccent, stripeBlue, stripeYellow, barBase, redBeacon, blueBeacon, redHalo, blueHalo);
+    if (isBus) {
+      const bBody = new THREE.Mesh(busChassisGeo, busBodyMat);
+      bBody.position.y = 1.28;
+      const bStripe = new THREE.Mesh(busStripeGeo, busStripeMat);
+      bStripe.position.y = 0.72;
+      const bWin = new THREE.Mesh(busWinGeo, busWindowMat);
+      bWin.position.set(0, 1.58, 0.05);
+      const bRoof = new THREE.Mesh(busSnowGeo, snowMat);
+      bRoof.position.set(0, 2.24, 0);
+      g.add(bBody, bStripe, bWin, bRoof);
+    } else if (isPlow) {
+      const pCab = new THREE.Mesh(plowCabGeo, plowOrangeMat);
+      pCab.position.set(0, 1.12, -1.15);
+      const pBed = new THREE.Mesh(plowBedGeo, plowOrangeMat);
+      pBed.position.set(0, 0.96, 1.2);
+      const pSnow = new THREE.Mesh(roofSnowGeo, snowMat);
+      pSnow.scale.set(1.25, 2.2, 1.45);
+      pSnow.position.set(0, 1.52, 1.2);
+      const pBlade = new THREE.Mesh(plowBladeGeo, plowBladeMat);
+      pBlade.position.set(0, 0.44, -2.55);
+      pBlade.rotation.y = 0.22;
+      amberBeacon = new THREE.Mesh(beaconCapGeo, amberBeaconMat.clone());
+      amberBeacon.position.set(0, 1.84, -1.15);
+      disposables.push(amberBeacon.material as THREE.Material);
+      amberHalo = new THREE.Sprite(amberHaloMat.clone());
+      amberHalo.position.set(0, 1.98, -1.15);
+      amberHalo.scale.set(2.3, 2.3, 1);
+      disposables.push(amberHalo.material as THREE.Material);
+      g.add(pCab, pBed, pSnow, pBlade, amberBeacon, amberHalo);
     } else {
-      const roof = new THREE.Mesh(roofSnowGeo, snowMat);
-      roof.position.set(0, 1.31, 0.12);
-      g.add(roof);
+      const body = new THREE.Mesh(
+        chassisGeo,
+        isPolice ? policeWhiteMat : carBodyMats[i % carBodyMats.length],
+      );
+      body.position.y = 0.54;
+      const cab = new THREE.Mesh(cabinGeo, isPolice ? policeNavyMat : glassMat);
+      cab.position.set(0, 1.04, 0.12);
+      g.add(body, cab);
+
+      if (isPolice) {
+        const hoodAccent = new THREE.Mesh(policeHoodGeo, policeNavyMat);
+        hoodAccent.position.set(0, 0.81, -1.35);
+        const stripeBlue = new THREE.Mesh(policeStripeGeo, policeStripeMat);
+        stripeBlue.position.set(0, 0.58, 0.05);
+        const stripeYellow = new THREE.Mesh(policeYellowLineGeo, policeGoldMat);
+        stripeYellow.position.set(0, 0.48, 0.05);
+
+        const barBase = new THREE.Mesh(lightbarBaseGeo, trimMat);
+        barBase.position.set(0, 1.32, 0.1);
+        redBeacon = new THREE.Mesh(beaconCapGeo, policeRedMat.clone());
+        redBeacon.position.set(-0.34, 1.4, 0.1);
+        disposables.push(redBeacon.material as THREE.Material);
+        blueBeacon = new THREE.Mesh(beaconCapGeo, policeBlueMat.clone());
+        blueBeacon.position.set(0.34, 1.4, 0.1);
+        disposables.push(blueBeacon.material as THREE.Material);
+
+        redHalo = new THREE.Sprite(redHaloMat.clone());
+        redHalo.position.set(-0.42, 1.56, 0.1);
+        redHalo.scale.set(2.1, 2.1, 1);
+        disposables.push(redHalo.material as THREE.Material);
+
+        blueHalo = new THREE.Sprite(blueHaloMat.clone());
+        blueHalo.position.set(0.42, 1.56, 0.1);
+        blueHalo.scale.set(2.1, 2.1, 1);
+        disposables.push(blueHalo.material as THREE.Material);
+
+        g.add(hoodAccent, stripeBlue, stripeYellow, barBase, redBeacon, blueBeacon, redHalo, blueHalo);
+      } else {
+        const roof = new THREE.Mesh(roofSnowGeo, snowMat);
+        roof.position.set(0, 1.31, 0.12);
+        g.add(roof);
+      }
     }
 
-    [-0.58, 0.58].forEach((lx) => {
+    const frontZ = isBus ? -3.22 : isPlow ? -2.22 : -2.06;
+    const rearZ = isBus ? 3.22 : isPlow ? 2.66 : 2.06;
+    const lampX = isBus ? 0.78 : isPlow ? 0.72 : 0.58;
+    [-lampX, lampX].forEach((lx) => {
       const hl = new THREE.Mesh(lampGeo, headMat);
-      hl.position.set(lx, 0.58, -2.06);
+      hl.position.set(lx, 0.58, frontZ);
       const tl = new THREE.Mesh(lampGeo, tailMat);
-      tl.position.set(lx, 0.6, 2.06);
+      tl.position.set(lx, 0.6, rearZ);
       g.add(hl, tl);
     });
 
+    // Turn signal corner bulbs (front + rear)
+    const sigX = isBus ? 1.02 : isPlow ? 0.92 : 0.84;
+    const sigFL = new THREE.Mesh(turnGeo, turnOffMat);
+    sigFL.position.set(-sigX, 0.58, frontZ);
+    const sigRL = new THREE.Mesh(turnGeo, turnOffMat);
+    sigRL.position.set(-sigX, 0.6, rearZ);
+    const sigFR = new THREE.Mesh(turnGeo, turnOffMat);
+    sigFR.position.set(sigX, 0.58, frontZ);
+    const sigRR = new THREE.Mesh(turnGeo, turnOffMat);
+    sigRR.position.set(sigX, 0.6, rearZ);
+    g.add(sigFL, sigRL, sigFR, sigRR);
+
+    // Volumetric headlight cone (visible at dusk/night)
+    const headlightCone = new THREE.Mesh(headlightConeGeo, headlightConeMat);
+    headlightCone.scale.set(isBus ? 1.18 : 1.0, 0.28, 1.0);
+    headlightCone.position.set(0, 0.48, frontZ - 4.6);
+    headlightCone.visible = false;
+    g.add(headlightCone);
+
     const wheels: THREE.Mesh[] = [];
-    [
-      [-0.88, -1.25],
-      [0.88, -1.25],
-      [-0.88, 1.25],
-      [0.88, 1.25],
-    ].forEach(([wx, wz]) => {
+    const wheelPositions: [number, number][] = isBus
+      ? [[-1.02, -1.95], [1.02, -1.95], [-1.02, 1.85], [1.02, 1.85]]
+      : isPlow
+        ? [[-0.98, -1.45], [0.98, -1.45], [-0.98, 1.55], [0.98, 1.55]]
+        : [[-0.88, -1.25], [0.88, -1.25], [-0.88, 1.25], [0.88, 1.25]];
+    wheelPositions.forEach(([wx, wz]) => {
       const w = new THREE.Mesh(wheelGeo, trimMat);
       w.position.set(wx, 0.32, wz);
       g.add(w);
@@ -360,6 +621,7 @@ export function createKyivPopulation(
     g.rotation.y = heading;
     root.add(g);
 
+    const baseMax = isPolice ? 10.8 : isPlow ? 6.4 : isBus ? 7.6 : 8.2 + (i % 4) * 1.1;
     trafficCars.push({
       group: g,
       wheels,
@@ -370,14 +632,23 @@ export function createKyivPopulation(
       x: sx,
       z: sz,
       heading,
-      speed: isPolice ? 10.2 : 7.5 + (i % 4) * 1.1,
-      maxSpeed: isPolice ? 10.8 : 8.2 + (i % 4) * 1.1,
+      speed: baseMax * 0.9,
+      maxSpeed: baseMax,
       isPolice,
+      isBus,
+      isPlow,
       redBeacon,
       blueBeacon,
       redHalo,
       blueHalo,
+      amberBeacon,
+      amberHalo,
+      turnBlinkL: [sigFL, sigRL],
+      turnBlinkR: [sigFR, sigRR],
+      headlightCone,
       sirenPhase: i * 0.9,
+      stopPauseTimer: 0,
+      stopCooldown: 0,
     });
   }
 
@@ -698,6 +969,361 @@ export function createKyivPopulation(
         [-164, 486],
       ],
     },
+    // 30: Karaoke & Billiard / Taras Shevchenko Promenade (new location x=-81.. -92)
+    {
+      y: 0,
+      path: [
+        [-80.2, 294],
+        [-80.2, 328],
+      ],
+    },
+    // 31: Night Club «PODIL BEAT» East Pier Boardwalk
+    {
+      y: 0,
+      path: [
+        [58, 30],
+        [92, 30],
+        [92, 58],
+        [58, 58],
+      ],
+    },
+    // 32: Lypky Metro Granite Terrace Walkers (y = 6.5)
+    {
+      y: 6.5,
+      path: [
+        [68, -220],
+        [84, -220],
+        [84, -204],
+        [68, -204],
+      ],
+    },
+    // 33: Paton Bridge Pedestrian Sidewalk
+    {
+      y: 2.6,
+      path: [
+        [34, -371.2],
+        [228, -371.2],
+      ],
+    },
+    // 34: Podilsk-Voskresensky Bridge Walkway
+    {
+      y: 3.2,
+      path: [
+        [40, 361.6],
+        [242, 361.6],
+      ],
+    },
+    // 35: Obolon Park Natalka Waterfront Promenade
+    {
+      y: 0,
+      path: [
+        [42, 452],
+        [42, 560],
+      ],
+    },
+    // 36: Respublika Park & Roller Coaster Plaza Walkers
+    {
+      y: 0.1,
+      path: [
+        [-296, -826],
+        [-279, -826],
+        [-279, -792],
+        [-296, -792],
+      ],
+    },
+    // 37: South Holosiiv Park Alley Strollers
+    {
+      y: 0.1,
+      path: [
+        [-30, -840],
+        [118, -840],
+      ],
+    },
+    // 38: Darnytsia Park Alley (Comfort Town <-> Boryspil)
+    {
+      y: 0.06,
+      path: [
+        [258, -138],
+        [394, -138],
+      ],
+    },
+    // 39: Pochaina Park Alley (Podil <-> Obolon)
+    {
+      y: 0.04,
+      path: [
+        [-136, 382],
+        [-68, 382],
+      ],
+    },
+    // 40: Extended Naberezhna North Promenade (z: 298..442)
+    {
+      y: 0,
+      path: [
+        [33.1, 298],
+        [33.1, 442],
+      ],
+    },
+    // 41: Motherland / Lavra Summit Esplanade Visitors (y = 18.0)
+    {
+      y: 18.0,
+      path: [
+        [56, -342],
+        [84, -342],
+        [84, -296],
+        [56, -296],
+      ],
+    },
+    // 42: Kontraktova Square — Samson Fountain Ring Walkers
+    {
+      y: 0,
+      path: [
+        [-21, 206],
+        [-8, 206],
+        [-8, 218],
+        [-21, 218],
+      ],
+    },
+    // 43: Kontraktova Square — Ferris Wheel & Metro Promenade
+    {
+      y: 0,
+      path: [
+        [-22, 226],
+        [-8.5, 226],
+        [-8.5, 238],
+        [-22, 238],
+      ],
+    },
+    // 44: Kontraktova Square — Hostynnyi Dvir West Arcade Walkers
+    {
+      y: 0,
+      path: [
+        [5.2, 206],
+        [5.2, 236],
+        [10.2, 236],
+        [10.2, 206],
+      ],
+    },
+    // 45: Kontraktova Square — Verkhnii Val North Sidewalk
+    {
+      y: 0,
+      path: [
+        [-36, 205.5],
+        [21, 205.5],
+      ],
+    },
+    // 46: Kontraktova Square — Spaska / Metro South Approach
+    {
+      y: 0,
+      path: [
+        [-36, 238],
+        [21, 238],
+      ],
+    },
+    // 47: Poshtova Square Central Plaza & River Port Walkers
+    {
+      y: 0,
+      path: [
+        [5.5, -24],
+        [20.5, -24],
+        [20.5, 20],
+        [5.5, 20],
+      ],
+    },
+    // 48: Poshtova Funicular & Christmas Tree Strollers
+    {
+      y: 0,
+      path: [
+        [-10, 12],
+        [-10, 44],
+        [18, 44],
+        [18, 12],
+      ],
+    },
+    // 49: Bessarabka / Arena City / TSUM Plaza
+    {
+      y: 0,
+      path: [
+        [-34, -290],
+        [-5, -290],
+        [-5, -258],
+        [-34, -258],
+      ],
+    },
+    // 50: St. Nicholas Cathedral Square Walkers
+    {
+      y: 0.08,
+      path: [
+        [-94, -464],
+        [-78, -464],
+        [-78, -434],
+        [-94, -434],
+      ],
+    },
+    // 51: Ocean Plaza Boulevard & Outdoor Mall Square
+    {
+      y: 0.14,
+      path: [
+        [-102, -658],
+        [-68, -658],
+        [-68, -644],
+        [-102, -644],
+      ],
+    },
+    // 52: Ocean Plaza East Sidewalk Promenade
+    {
+      y: 0.14,
+      path: [
+        [-50.5, -638],
+        [-50.5, -558],
+      ],
+    },
+    // 53: Botanical Garden Golden Lotus Star Plaza
+    {
+      y: 0.14,
+      path: [
+        [90, -550],
+        [118, -550],
+        [118, -522],
+        [90, -522],
+      ],
+    },
+    // 54: Comfort Town Rainbow Courtyard Plaza (ctX=334, ctZ=-218)
+    {
+      y: 0.12,
+      path: [
+        [322, -230],
+        [346, -230],
+        [346, -206],
+        [322, -206],
+      ],
+    },
+    // 55: Osokorky / Pozniaky Mall Promenade
+    {
+      y: 0.08,
+      path: [
+        [244, -402],
+        [292, -402],
+        [292, -392],
+        [244, -392],
+      ],
+    },
+    // 56: Vokzalna Railway Station Square
+    {
+      y: 0,
+      path: [
+        [-218, -178],
+        [-192, -178],
+        [-192, -156],
+        [-218, -156],
+      ],
+    },
+    // 57: Troieshchyna Main Avenue Walkers
+    {
+      y: 0.08,
+      path: [
+        [278, 382],
+        [356, 382],
+      ],
+    },
+    // 58: KPI Polytechnic Park Walkers
+    {
+      y: 0.08,
+      path: [
+        [-340, 48],
+        [-316, 48],
+        [-316, 76],
+        [-340, 76],
+      ],
+    },
+    // ================= TROIESHCHYNA (10 bustling routes across entire district!) =================
+    // 59: Troieshchyna Bridge Entry Avenue (z=360)
+    { y: 0.08, path: [[254, 359], [462, 359]] },
+    // 60: Troieshchyna Central Boulevard North Sidewalk (z=447)
+    { y: 0.08, path: [[278, 447], [462, 447]] },
+    // 61: Troieshchyna Central Boulevard South Sidewalk (z=465)
+    { y: 0.08, path: [[278, 465], [462, 465]] },
+    // 62: Troieshchyna South Avenue (z=523)
+    { y: 0.08, path: [[278, 523], [462, 523]] },
+    // 63: Troieshchyna West Street (x=285)
+    { y: 0.08, path: [[285, 342], [285, 570]] },
+    // 64: Troieshchyna Center Boulevard (x=363)
+    { y: 0.08, path: [[363, 342], [363, 570]] },
+    // 65: Troieshchyna East Street (x=459)
+    { y: 0.08, path: [[459, 342], [459, 570]] },
+    // 66: ТРЦ «РайON» Entrance Plaza Walkers
+    { y: 0.14, path: [[322, 412], [358, 412], [358, 434], [322, 434]] },
+    // 67: Metro Troieshchyna Car-Free Plaza
+    { y: 0.17, path: [[396, 408], [438, 408], [438, 434], [396, 434]] },
+    // 68: Troieshchyna North Residential Courtyard
+    { y: 0.08, path: [[292, 340], [450, 340]] },
+
+    // ================= NASTYA'S APARTMENT & ЖК «ВЕСЕЛКА» (8 lively courtyard routes, 100% clear of tower walls!) =================
+    // 69: Nastya's Purple Tower North Lobby Front & Plaza
+    { y: 0.1, path: [[-138, -823], [-114, -823], [-114, -812], [-138, -812]] },
+    // 70: ЖК «Веселка» Central Courtyard Ring
+    { y: 0.1, path: [[-144, -818], [-108, -818], [-108, -778], [-144, -778]] },
+    // 71: ЖК «Веселка» North KPP Arch Gate Promenade
+    { y: 0.1, path: [[-148, -770], [-104, -770]] },
+    // 72: ЖК «Веселка» East Gate <-> Metro Vasylkivska Walk
+    { y: 0.1, path: [[-106, -784], [-72, -784]] },
+    // 73: ЖК «Веселка» West Gate <-> Respublika Park Walkway
+    { y: 0.12, path: [[-192, -809], [-134, -809]] },
+    // 74: ЖК «Веселка» Outer West Promenade (between fence x=-172 & towers x<=-164)
+    { y: 0.1, path: [[-167.5, -838], [-167.5, -774]] },
+    // 75: ЖК «Веселка» Outer East Promenade (between towers x>=-88 & fence x=-80)
+    { y: 0.1, path: [[-84.5, -838], [-84.5, -774]] },
+    // 76: ЖК «Веселка» South Courtyard Walk (behind Purple Tower z<-841.5, clear of fence z=-852)
+    { y: 0.1, path: [[-156, -846.5], [-96, -846.5]] },
+
+    // ================= RESPUBLIKA, OSOKORKY, COMFORT TOWN, OCEAN PLAZA & OUTSKIRTS =================
+    // 77: Respublika Park Main Mall North Sidewalk
+    { y: 0.12, path: [[-276, -750], [-188, -750]] },
+    // 78: Respublika Park East Bypass Sidewalk
+    { y: 0.12, path: [[-186, -858], [-186, -754]] },
+    // 79: Osokorky Waterfront Promenade
+    { y: 0.14, path: [[234, -490], [234, -304]] },
+    // 80: Osokorky Main Avenue North Sidewalk
+    { y: 0.08, path: [[252, -369], [446, -369]] },
+    // 81: Osokorky North Street Sidewalk
+    { y: 0.08, path: [[252, -322], [446, -322]] },
+    // 82: Osokorky South Street Sidewalk
+    { y: 0.08, path: [[252, -440], [446, -440]] },
+    // 83: Comfort Town East-West Colored Promenade
+    { y: 0.12, path: [[284, -218], [386, -218]] },
+    // 84: Comfort Town Entry Arch Promenade
+    { y: 0.12, path: [[300, -264], [300, -220]] },
+    // 85: Ocean Plaza East Bypass Sidewalk (Demiivska <-> ЖК «Веселка»)
+    { y: 0.08, path: [[-44, -734], [-44, -552]] },
+    // 86: Center <-> Demiivska Avenue Sidewalk
+    { y: 0.08, path: [[-46, -536], [-46, -394]] },
+    // 87: Obolon Park Natalka Cross Walk & Wave Bridge Approach
+    { y: 0.14, path: [[68, 486], [124, 486]] },
+    // 88: Obolon Island Waterfront Loop
+    { y: 0.15, path: [[194, 460], [218, 460], [218, 512], [194, 512]] },
+    // 89: VDNG Winter Country Central Square
+    { y: 0.08, path: [[-202, -372], [-152, -372], [-152, -330], [-202, -330]] },
+    // 90: Victory Square / National Circus Rotunda
+    { y: 0.12, path: [[-294, -84], [-252, -84], [-252, -44], [-294, -44]] },
+    // 91: Kyiv Zoo Central Promenade
+    { y: 0.12, path: [[-244, 240], [-196, 240]] },
+    // 92: Sofia Square & Golden Gate Upper Walk (y=18)
+    { y: 18.0, path: [[-162, 68], [-116, 68]] },
+    // 93: Park Feofania Promenade
+    { y: 0.08, path: [[-188, -464], [-142, -464], [-142, -432], [-188, -432]] },
+    // 94: Holosiiv Forest Kolyba Clearing
+    { y: 0.12, path: [[28, -674], [68, -674], [68, -646], [28, -646]] },
+    // 95: Art-Zavod Platforma Square
+    { y: 0.22, path: [[448, 268], [478, 268], [478, 304], [448, 304]] },
+    // 96: Kyoto Park Cherry Blossom Alley
+    { y: 0.22, path: [[466, 178], [496, 178], [496, 222], [466, 222]] },
+    // 97: Sky Residence Courtyard Plaza
+    { y: 0.08, path: [[-24, 336], [8, 336], [8, 366], [-24, 366]] },
+    // 98: Pushcha-Vodytsia Tram Alley
+    { y: 0.12, path: [[-238, 286], [-214, 286], [-214, 326], [-238, 326]] },
+    // 99: Babi Yar / Cyril Church Park Walk
+    { y: 0.12, path: [[-314, 376], [-286, 376], [-286, 408], [-314, 408]] },
+    // 100: Mamaeva Sloboda Heritage Village
+    { y: 0.1, path: [[-300, 182], [-268, 182], [-268, 218], [-300, 218]] },
   ];
 
   const createPedestrianMesh = (
@@ -818,7 +1444,7 @@ export function createKyivPopulation(
 
   const pedestrians: PedestrianNpc[] = [];
 
-  for (let i = 0; i < 62; i++) {
+  for (let i = 0; i < 420; i++) {
     const cfg = pedConfigs[i % pedConfigs.length];
     const route = cfg.path;
     const startIdx = i % route.length;
@@ -927,6 +1553,70 @@ export function createKyivPopulation(
       path: [
         [-87.5, 58],
         [-87.5, 76],
+      ],
+    },
+    // Kontraktova Square Samson Fountain couple
+    {
+      y: 0,
+      path: [
+        [-19, 208],
+        [-9, 224],
+      ],
+    },
+    // Kontraktova Square Ferris Wheel couple
+    {
+      y: 0,
+      path: [
+        [5.0, 212],
+        [5.0, 234],
+      ],
+    },
+    // Poshtova Square Waterfront couple
+    {
+      y: 0,
+      path: [
+        [8, 18],
+        [20, -6],
+      ],
+    },
+    // Obolon Park Natalka Waterfront couple
+    {
+      y: 0,
+      path: [
+        [42, 468],
+        [42, 540],
+      ],
+    },
+    // Ocean Plaza Mall Square couple
+    {
+      y: 0.14,
+      path: [
+        [-98, -650],
+        [-72, -650],
+      ],
+    },
+    // Comfort Town Courtyard couple
+    {
+      y: 0.12,
+      path: [
+        [326, -222],
+        [342, -214],
+      ],
+    },
+    // Respublika Park & Roller Coaster Plaza couple
+    {
+      y: 0.1,
+      path: [
+        [-294, -818],
+        [-280, -798],
+      ],
+    },
+    // Troieshchyna Avenue couple
+    {
+      y: 0.08,
+      path: [
+        [288, 382],
+        [338, 382],
       ],
     },
   ];
@@ -1614,8 +2304,37 @@ export function createKyivPopulation(
   let elapsedTrafficTime = 0;
   scene.add(root);
 
+  // Synced crosswalk signal intersections matching kyivLivingCityUpgrade.ts
+  const crosswalkSignals: [number, number, number][] = [
+    [27.5, 18, 0.0],
+    [-2.0, 208, 0.25],
+    [27.5, 198, 0.5],
+    [27.5, -196, 0.75],
+    [-60.0, -638, 0.15],
+    [58.0, 486, 0.6],
+    [-194, -809, 0.35],
+  ];
+  // Designated bus / marshrutka stops matching departure boards & plazas
+  const busStops: [number, number][] = [
+    [27.5, 10.5],
+    [-2.0, 190],
+    [-60.0, -640],
+    [58.0, 488],
+    [-194, -804],
+    [302.0, -172],
+    [266.0, 396],
+  ];
+
   return {
-    update: (dt: number, playerPos: THREE.Vector3, playerCarPos: THREE.Vector3) => {
+    update: (
+      dt: number,
+      playerPos: THREE.Vector3,
+      playerCarPos: THREE.Vector3,
+      elapsedSec = 0,
+      isNightOrDusk = false,
+      onHonk?: () => void,
+    ) => {
+      const blinkerOn = Math.floor(elapsedSec * 3.0) % 2 === 0;
       // Update Traffic Cars along exact lane segments
       for (let i = 0; i < trafficCars.length; i++) {
         const c = trafficCars[i];
@@ -1643,22 +2362,71 @@ export function createKyivPopulation(
           return forwardProj > 0.6 && forwardProj < minGap && lateralProj < latGap;
         };
 
-        if (checkAhead(playerCarPos.x, playerCarPos.z, 7.0, 2.0)) {
+        // 1. Player car / pedestrian blocking (honk when pedestrian steps right into lane!)
+        if (checkAhead(playerCarPos.x, playerCarPos.z, c.isBus ? 8.5 : 7.0, 2.2)) {
           desiredSpeed = 0;
-        } else if (playerPos.y < 1.5 && checkAhead(playerPos.x, playerPos.z, 5.5, 1.8)) {
+        } else if (playerPos.y < 1.5 && checkAhead(playerPos.x, playerPos.z, 7.5, 2.0)) {
           desiredSpeed = 0;
+          if (onHonk && Math.hypot(playerPos.x - c.x, playerPos.z - c.z) < 9.5) {
+            onHonk();
+          }
         } else {
-          for (let j = 0; j < trafficCars.length; j++) {
-            if (i === j) continue;
-            const other = trafficCars[j];
-            // Only slow down for cars heading roughly the same direction directly ahead in lane
-            const dot = Math.cos(c.heading - other.heading);
-            if (dot > 0.45 && checkAhead(other.x, other.z, 8.2, 2.1)) {
-              desiredSpeed = Math.min(desiredSpeed, other.speed * 0.85);
-              if (checkAhead(other.x, other.z, 5.6, 2.1)) {
-                desiredSpeed = 0;
+          // 2. Synced red/yellow traffic light braking before zebra crosswalks
+          let stoppedAtLight = false;
+          if (!c.isPolice) {
+            for (let s = 0; s < crosswalkSignals.length; s++) {
+              const [sx, sz, phaseOff] = crosswalkSignals[s];
+              const rx = sx - c.x;
+              const rz = sz - c.z;
+              const forwardProj = rx * fx + rz * fz;
+              const lateralProj = Math.abs(rx * -fz + rz * fx);
+              if (forwardProj > 2.0 && forwardProj < 11.0 && lateralProj < 5.5) {
+                const ph = getSyncedTrafficLight(elapsedSec, phaseOff);
+                if (ph === 'red' || ph === 'yellow') {
+                  desiredSpeed = 0;
+                  stoppedAtLight = true;
+                  break;
+                }
               }
-              break;
+            }
+          }
+
+          // 3. Buses & marshrutkas pause briefly at designated bus stops
+          if (!stoppedAtLight && c.isBus) {
+            if ((c.stopCooldown ?? 0) > 0) c.stopCooldown = Math.max(0, (c.stopCooldown ?? 0) - dt);
+            if ((c.stopPauseTimer ?? 0) > 0) {
+              c.stopPauseTimer = Math.max(0, (c.stopPauseTimer ?? 0) - dt);
+              desiredSpeed = 0;
+              stoppedAtLight = true;
+            } else if ((c.stopCooldown ?? 0) <= 0) {
+              for (let b = 0; b < busStops.length; b++) {
+                const [bsx, bsz] = busStops[b];
+                if (Math.hypot(bsx - c.x, bsz - c.z) < 4.8) {
+                  c.stopPauseTimer = 2.5;
+                  c.stopCooldown = 14.0;
+                  desiredSpeed = 0;
+                  stoppedAtLight = true;
+                  break;
+                }
+              }
+            }
+          }
+
+          // 4. Maintain safe distance behind vehicles in front
+          if (!stoppedAtLight) {
+            const safeGap = c.isBus ? 10.5 : 8.2;
+            const stopGap = c.isBus ? 7.4 : 5.6;
+            for (let j = 0; j < trafficCars.length; j++) {
+              if (i === j) continue;
+              const other = trafficCars[j];
+              const dot = Math.cos(c.heading - other.heading);
+              if (dot > 0.45 && checkAhead(other.x, other.z, safeGap, 2.2)) {
+                desiredSpeed = Math.min(desiredSpeed, other.speed * 0.85);
+                if (checkAhead(other.x, other.z, stopGap, 2.2)) {
+                  desiredSpeed = 0;
+                }
+                break;
+              }
             }
           }
         }
@@ -1678,17 +2446,40 @@ export function createKyivPopulation(
         c.x = nax + nux * c.segDist;
         c.z = naz + nuz * c.segDist;
 
-        c.group.position.set(c.x, 0, c.z);
+        const cy = trafficSurfaceY(c.x, c.z, 0);
+        c.group.position.set(c.x, cy, c.z);
         c.group.rotation.y = c.heading;
 
         const cdx = c.x - playerPos.x;
         const cdz = c.z - playerPos.z;
-        const carVis = cdx * cdx + cdz * cdz < 130 * 130;
+        const carVis = cdx * cdx + cdz * cdz < 240 * 240;
         c.group.visible = carVis;
         if (carVis) {
           const spinDelta = (c.speed / 0.32) * dt;
           for (let w = 0; w < c.wheels.length; w++) {
             c.wheels[w].rotation.x -= spinDelta;
+          }
+          if (c.headlightCone) {
+            c.headlightCone.visible = isNightOrDusk;
+          }
+          if (c.turnBlinkL && c.turnBlinkR) {
+            let sigL = false;
+            let sigR = false;
+            if (nLen - c.segDist < 9.5) {
+              const nextSegIdx = (c.segIdx + 1) % c.waypoints.length;
+              const nextLen = c.segLengths[nextSegIdx];
+              const [cx1, cz1] = c.waypoints[nextSegIdx];
+              const [cx2, cz2] = c.waypoints[(nextSegIdx + 1) % c.waypoints.length];
+              const nx = (cx2 - cx1) / nextLen;
+              const nz = (cz2 - cz1) / nextLen;
+              const turnDot = nx * -nuz + nz * nux;
+              if (turnDot > 0.28) sigR = blinkerOn;
+              else if (turnDot < -0.28) sigL = blinkerOn;
+            }
+            const matL = sigL ? turnOnMat : turnOffMat;
+            const matR = sigR ? turnOnMat : turnOffMat;
+            for (let b = 0; b < c.turnBlinkL.length; b++) c.turnBlinkL[b].material = matL;
+            for (let b = 0; b < c.turnBlinkR.length; b++) c.turnBlinkR[b].material = matR;
           }
           if (c.isPolice && c.redBeacon && c.blueBeacon && c.redHalo && c.blueHalo) {
             c.sirenPhase = (c.sirenPhase ?? 0) + dt * 11.0;
@@ -1699,6 +2490,12 @@ export function createKyivPopulation(
             (c.blueBeacon.material as THREE.MeshStandardMaterial).emissiveIntensity = blueOn ? 4.2 : 0.25;
             c.redHalo.visible = redOn;
             c.blueHalo.visible = blueOn;
+          }
+          if (c.isPlow && c.amberBeacon && c.amberHalo) {
+            c.sirenPhase = (c.sirenPhase ?? 0) + dt * 7.0;
+            const flashOn = Math.sin(c.sirenPhase) > 0.05;
+            (c.amberBeacon.material as THREE.MeshStandardMaterial).emissiveIntensity = flashOn ? 4.0 : 0.35;
+            c.amberHalo.visible = flashOn;
           }
         }
       }
@@ -1729,20 +2526,17 @@ export function createKyivPopulation(
         const fz = -Math.cos(p.heading);
         p.x += fx * p.speed * dt;
         p.z += fz * p.speed * dt;
-        const onBridge = p.x >= 33.0 && p.x <= 149.2 && p.z >= 2.0 && p.z <= 8.0;
         const onSlope =
           (p.x < -31 && p.z >= 56 && p.z <= 80) ||
           (p.x < -43 && p.z >= -226 && p.z <= -204);
-        const py = onBridge
-          ? bridgeHeightAt(p.x)
-          : onSlope
-            ? groundHeightAt(p.x, p.z, p.y)
-            : p.y;
+        const py = onSlope
+          ? groundHeightAt(p.x, p.z, p.y)
+          : trafficSurfaceY(p.x, p.z, p.y);
 
         const pdx = p.x - playerPos.x;
         const pdz = p.z - playerPos.z;
         const pDistSq = pdx * pdx + pdz * pdz;
-        const pedVis = pDistSq < 95 * 95;
+        const pedVis = pDistSq < 175 * 175;
         p.group.visible = pedVis;
         if (pedVis) {
           p.group.position.set(p.x, py, p.z);
@@ -1755,7 +2549,14 @@ export function createKyivPopulation(
           p.leftArm.rotation.x = -swing * 0.7;
 
           if (p.behavior === 'normal') {
-            p.rightArm.rotation.x = swing * 0.7;
+            if (pDistSq < 20.25 && playerPos.y < 4.0) {
+              // Friendly passerby waves at player when nearby
+              p.rightArm.rotation.x = -2.35;
+              p.rightArm.rotation.z = -0.35 + Math.sin(elapsedSec * 9.0 + i) * 0.28;
+            } else {
+              p.rightArm.rotation.x = swing * 0.7;
+              p.rightArm.rotation.z = 0;
+            }
           } else {
             p.actionPhase += dt;
             const cycle = p.actionPhase % 5.6;
@@ -1813,7 +2614,7 @@ export function createKyivPopulation(
         const cdx = cp.x - playerPos.x;
         const cdz = cp.z - playerPos.z;
         const cDistSq = cdx * cdx + cdz * cdz;
-        const cVis = cDistSq < 95 * 95;
+        const cVis = cDistSq < 165 * 165;
         cp.p1.group.visible = cVis;
         cp.p2.group.visible = cVis;
 

@@ -278,21 +278,35 @@ export function buildTroieshchynaAndBridge(params: TroieshchynaBridgeParams): Tr
     });
   });
 
-  // Wide avenues connecting bridge directly through Troieshchyna (staggered Y to prevent Z-fighting)
+  // Wide avenues forming a closed loop in Troieshchyna (zero dangling dead-end stubs!)
+  // z=368 extends west to x=248 to join the Podilsk-Voskresensky Bridge ramp seamlessly; z=456 & z=532 close cleanly at x=269..475.
   [368, 456, 532].forEach((az) => {
-    const roadEW = new THREE.Mesh(track(new THREE.BoxGeometry(268, 0.12, 14.0)), asphaltMat);
-    roadEW.position.set(382, 0.05, az); // top 0.11
+    const xStart = az === 368 ? 248 : 269;
+    const xEnd = 475;
+    const len = xEnd - xStart;
+    const cx = (xStart + xEnd) * 0.5;
+    const roadEW = new THREE.Mesh(track(new THREE.BoxGeometry(len, 0.12, 14.0)), asphaltMat);
+    roadEW.position.set(cx, 0.05, az); // top 0.11
     roadEW.receiveShadow = true;
-    const stripeEW = new THREE.Mesh(track(new THREE.BoxGeometry(262, 0.03, 0.28)), laneMarkMat);
-    stripeEW.position.set(382, 0.12, az);
+    const stripeEW = new THREE.Mesh(track(new THREE.BoxGeometry(len - 6, 0.03, 0.28)), laneMarkMat);
+    stripeEW.position.set(cx, 0.12, az);
     grp.add(roadEW, stripeEW);
+  });
+  // Closing north (z=333) and south (z=578) perimeter avenues connecting all three NS roads
+  [333, 578].forEach((az) => {
+    const rimEW = new THREE.Mesh(track(new THREE.BoxGeometry(206, 0.12, 10.5)), asphaltMat);
+    rimEW.position.set(372, 0.048, az);
+    rimEW.receiveShadow = true;
+    const rimStripe = new THREE.Mesh(track(new THREE.BoxGeometry(198, 0.03, 0.24)), laneMarkMat);
+    rimStripe.position.set(372, 0.115, az);
+    grp.add(rimEW, rimStripe);
   });
   [276, 372, 468].forEach((ax) => {
     const roadNS = new THREE.Mesh(track(new THREE.BoxGeometry(14.0, 0.14, 248)), asphaltMat);
-    roadNS.position.set(ax, 0.056, 460); // top 0.126
+    roadNS.position.set(ax, 0.056, 455.5); // z: 331.5..579.5 flush with north & south perimeter avenues!
     roadNS.receiveShadow = true;
-    const stripeNS = new THREE.Mesh(track(new THREE.BoxGeometry(0.28, 0.03, 242)), laneMarkMat);
-    stripeNS.position.set(ax, 0.136, 460);
+    const stripeNS = new THREE.Mesh(track(new THREE.BoxGeometry(0.28, 0.03, 240)), laneMarkMat);
+    stripeNS.position.set(ax, 0.136, 455.5);
     grp.add(roadNS, stripeNS);
   });
 

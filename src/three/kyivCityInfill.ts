@@ -354,6 +354,7 @@ export function buildKyivCityInfill(
   addRoad(132, -812, 10.5, 116, sy, false);
   addRoundabout(-48, -868, sy, 13.0, 5.8, false);
   addRoundabout(38, -868, sy, 13.5, 6.2, true);
+  addRoundabout(184, -868, sy, 11.5, 5.0, false); // clean east river turnaround
   addParkAlley(44, -840, 152, 5.4, sy, true);
   addBusStop(-4, sy, -876.2, 0);
   addBusStop(92, sy, -859.8, Math.PI);
@@ -407,6 +408,9 @@ export function buildKyivCityInfill(
   // East-west Darnytsia cross avenue
   addRoad(326, -108, 10.5, 168, ly, true);
   addRoundabout(300, -108, ly, 13.5, 6.2, true);
+  addRoundabout(242, -108, ly, 10.5, 4.4, false);
+  addRoundabout(410, -108, ly, 10.5, 4.4, false);
+  addRoundabout(300, -45, ly, 10.5, 4.4, false);
   addParkAlley(326, -138, 144, 5.4, ly, true);
   addBusStop(348, ly, -99.8, Math.PI);
   addBusStop(268, ly, -116.2, 0);
@@ -442,7 +446,7 @@ export function buildKyivCityInfill(
   const ny = 0.02;
   // Extend existing z = 408 road west to x = -148 & link north-south along x = -98
   addRoad(-100, 408, 9.5, 96, ny, true);
-  addRoad(-98, 398, 9.5, 84, ny, false);
+  addRoad(-98, 400.5, 9.5, 91, ny, false); // connects flush south to z=355 and north to z=446
   addRoundabout(-98, 408, ny, 12.0, 5.4, false);
   addParkAlley(-102, 382, 74, 5.0, ny, true);
   addBusStop(-122, ny, 415.8, Math.PI);
@@ -480,6 +484,20 @@ export function buildKyivCityInfill(
   // Connecting roads well clear west of the diagonal Vokzalna -> Universytet metro viaduct!
   addRoad(-318, -61, 11.5, 148, cy, false);
   addRoad(-298, -64, 10.5, 118, cy, true);
+  // Crisp turnaround roundabouts so none of the Victory Sq boulevards cut off abruptly in snow
+  addRoundabout(-318, -135, cy, 10.5, 4.4, false);
+  addRoundabout(-318, 13, cy, 10.5, 4.4, false);
+  addRoundabout(-357, -64, cy, 10.0, 4.2, false);
+  addRoundabout(-239, -64, cy, 10.0, 4.2, false);
+  // Close outer city road ends across ALL districts so no avenue cuts off abruptly into snow!
+  addRoundabout(-222, 446, ny, 10.8, 4.5, false);      // Pushcha west boulevard turnaround
+  addRoundabout(58, 570, ny, 11.2, 4.8, false);       // Obolon / Kyiv Sea waterfront turnaround
+  addRoundabout(132, -754, sy, 10.2, 4.2, false);     // Holosiiv forest north end turnaround
+  addRoundabout(-340, -742, sy, 10.5, 4.4, false);    // Respublika Park north-west bypass turnaround
+  addRoundabout(-296, -868, sy, 10.5, 4.4, false);    // Respublika Park south-west bypass turnaround
+  addRoundabout(-274, -268, cy, 10.5, 4.4, false);    // Zhuliany airport avenue west turnaround
+  addRoundabout(220, 186, ly, 10.2, 4.2, false);      // Boryspil approach west turnaround
+  addRoundabout(296, 186, ly, 10.2, 4.2, false);      // Boryspil terminal east turnaround
   // Victory Square (Galitska) grand roundabout with tall 26m Victory Obelisk!
   const vSqX = -318;
   const vSqZ = -64;

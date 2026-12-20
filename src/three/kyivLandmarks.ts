@@ -1701,12 +1701,12 @@ export function buildKyivLandmarks(
   addStreetBench(5.6, -59.5, -Math.PI * 0.5);
   addStreetBench(5.6, -96.0, -Math.PI * 0.5);
   addStreetBench(5.6, -125.0, -Math.PI * 0.5);
-  // Naberezhna riverside promenade benches overlooking frozen Dnieper
-  addStreetBench(32.8, -40.0, Math.PI * 0.5);
-  addStreetBench(32.8, -2.0, Math.PI * 0.5);
-  addStreetBench(32.8, 66.0, Math.PI * 0.5, { coat: 0x0f172a, hat: 0x38bdf8 });
-  addStreetBench(32.8, 130.0, Math.PI * 0.5);
-  addStreetBench(32.8, 198.0, Math.PI * 0.5);
+  // Naberezhna riverside promenade benches overlooking frozen Dnieper (strictly between road x=32.25 and wall x=34.5)
+  addStreetBench(33.6, -40.0, Math.PI * 0.5);
+  addStreetBench(33.6, -2.0, Math.PI * 0.5);
+  addStreetBench(33.6, 66.0, Math.PI * 0.5, { coat: 0x0f172a, hat: 0x38bdf8 });
+  addStreetBench(33.6, 130.0, Math.PI * 0.5);
+  addStreetBench(33.6, 212.0, Math.PI * 0.5);
 
   // --- 6b. DRIVE-IN GAS STATION & AUTO PAINT SHOP (АЗС · СТО ПОДІЛ at x: 13.5, z: 136) ---
   const gasGroup = new THREE.Group();

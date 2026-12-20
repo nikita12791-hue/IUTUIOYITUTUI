@@ -94,7 +94,7 @@ export const LANDMARKS: LandmarkPoint[] = [
   { id: 'park_natalka', label: 'Парк «Наталка»', position: [82.0, 0, 482.0], yaw: 0 },
   { id: 'hot_air_balloon', label: 'Повітряна куля', position: [82.0, 0, 512.0], yaw: 0 },
   { id: 'metro_obolon', label: 'Метро Оболонь', position: [24.3, 9.15, 510.0], yaw: -Math.PI * 0.5 },
-  { id: 'podil_karaoke', label: 'Караоке & Більярд', position: [-50.5, 0, 305.0], yaw: -Math.PI * 0.5 },
+  { id: 'podil_karaoke', label: 'Караоке & Більярд', position: [-80.5, 0, 305.0], yaw: -Math.PI * 0.5 },
   { id: 'metro_tarasa_shevchenka', label: 'Метро Т. Шевченка', position: [-92.0, 9.0, 337.7], yaw: 0 },
   { id: 'tsum', label: 'ЦУМ на Хрещатику', position: [-12.5, 0, -301.5], yaw: -Math.PI * 0.5 },
   { id: 'tsum_rooftop', label: 'ЦУМ · Тераса на даху', position: [-24.0, 10.6, -301.5], yaw: 0 },
@@ -2877,6 +2877,32 @@ export function getVisualHillHeightAt(x: number, z: number): number {
   return maxH;
 }
 
+/** Exact visual terrain surface height for the Pechersk / Lavra / Motherland hillside massif (x: 34..116, z: -368.5..-234). */
+export function getLavraHillHeightAt(wx: number, wz: number): number {
+  const wRamp = THREE.MathUtils.smoothstep(wx, 34.5, 51.0);
+  const eDrop = 1 - THREE.MathUtils.smoothstep(wx, 91.5, 100.5);
+  const nDrop = wz > -246.5 ? 1 - THREE.MathUtils.smoothstep(wz, -246.5, -238.0) : 1.0;
+  const sDrop = wz < -354.5 ? 1 - THREE.MathUtils.smoothstep(-354.5 - wz, 0, 12.5) : 1.0;
+
+  const onSummit = wx >= 50.5 && wx <= 91.5 && wz >= -354.0 && wz <= -246.5;
+  const onRampCorridor = wx >= 34.5 && wx <= 52.0 && wz >= -292.2 && wz <= -277.8;
+  const lt = THREE.MathUtils.clamp((wx - 32.2) / 19.8, 0, 1);
+  const rampY = lt * lt * (3 - 2 * lt) * 18.0 - 0.14;
+
+  let h: number;
+  if (onSummit) {
+    h = 17.84;
+  } else if (onRampCorridor) {
+    h = rampY;
+  } else {
+    const slopeMask = wRamp * eDrop * nDrop * sDrop;
+    const dnieperShoreFade = THREE.MathUtils.smoothstep(wx, 95.0, 115.0);
+    const undulation = Math.sin(wx * 0.16 + wz * 0.14) * 0.75 * Math.min(1, slopeMask * 2.2);
+    h = slopeMask * 17.8 + undulation - dnieperShoreFade * 2.15;
+  }
+  return Math.max(-2.15, h);
+}
+
 export function buildWorldTerrain(
   scene: THREE.Scene,
   textures: KyivTextureLibrary,
@@ -3247,9 +3273,11 @@ export function buildWorldTerrain(
   };
 
   addNSRoad(-2, 10.5, 22, 326, 0.03);
-  addNSRoad(-2, 10.5, -148, -42, 0.03);
-  addNSRoad(27.5, 9.5, -396, 416, 0.032);
-  addNSRoad(-40.0, 8.0, -396, -148, 0.031); // shifted east to clear Alley Hill (-47) & Bessarabska (-49)
+  addNSRoad(-2, 10.5, -152, -42, 0.03); // closes 4m gap to z=-152
+  addNSRoad(27.5, 9.5, -384, 450, 0.032); // connects south to z=-384 and north straight into z=446
+  addNSRoad(-40.0, 8.0, -544, -148, 0.031); // connects Center straight south to Demiivska & Ocean Plaza blvdEast
+  addNSRoad(-36.0, 9.5, -742, -544, 0.031); // connects Demiivska/Ocean Plaza east bypass straight south to rpBypassEW & ЖК «Веселка»
+  addNSRoad(-24.0, 9.0, -152, -48, 0.031); // connects z=-152, z=-112 & z=-48 stubs cleanly
   addNSRoad(-26, 9.0, 50, 324, 0.031);
   addNSRoad(-48, 9.0, 84, 450, 0.031);
   addNSRoad(-70, 9.0, 50, 324, 0.031);
@@ -3264,6 +3292,8 @@ export function buildWorldTerrain(
     terrainGroup.add(road);
   };
 
+  addEWRoad(-742, 10.5, -124, -34, 0.041); // closes rpBypassEW east end into x=-36 and southBelt x=-48
+  addEWRoad(-638, 9.5, -60, -34, 0.041); // connects Ocean Plaza north entrance blvdSouth straight to x=-36 bypass
   addEWRoad(-384, 9.0, -46, 32, 0.04);
   addEWRoad(-318, 9.0, -46, 32, 0.04);
   addEWRoad(-246, 9.0, -46, 32, 0.04);
@@ -3279,12 +3309,12 @@ export function buildWorldTerrain(
   addEWRoad(288, 9.0, -76, 32, 0.041);
   addEWRoad(324, 9.5, -76, 32, 0.042);
   addEWRoad(408, 9.5, -54, 32, 0.042);
-  addEWRoad(446, 10.0, -214, 30, 0.042);
+  addEWRoad(446, 10.0, -222, 64, 0.042); // links Pushcha corridor <-> Podil Naberezhna <-> Obolon Road
   addNSRoad(-152, 9.0, 355, 446, 0.031); // connects south to z=355 road
   addNSRoad(-11, 8.0, 408, 446, 0.031);
   addEWRoad(355, 10.0, -154, -46, 0.042); // starts east of TV Tower
   addEWRoad(-268, 10.5, -274, -36, 0.042); // completes T-junction into x=-40 road
-  addEWRoad(186, 11.0, 220, 280, 0.042);
+  addEWRoad(186, 11.0, 220, 296, 0.042); // joins Boryspil terminal entrance cleanly
 
   // Podil tram rails, crushed stone trackbed & instanced wooden sleepers along Sahaidachnoho (x = -2.0)
   const ballastMat = track(
@@ -3460,29 +3490,7 @@ export function buildWorldTerrain(
   for (let i = 0; i < lavPos.count; i++) {
     const wx = lavPos.getX(i) + 75;  // 34..116
     const wz = lavPos.getZ(i) - 301.25; // -368.5..-234
-    const wRamp = THREE.MathUtils.smoothstep(wx, 34.5, 51.0);
-    const eDrop = 1 - THREE.MathUtils.smoothstep(wx, 91.5, 100.5);
-    const nDrop = wz > -246.5 ? 1 - THREE.MathUtils.smoothstep(wz, -246.5, -238.0) : 1.0;
-    const sDrop = wz < -354.5 ? 1 - THREE.MathUtils.smoothstep(-354.5 - wz, 0, 12.5) : 1.0;
-
-    // Flat summit beds beneath Lavra Belfry, Motherland monument & Mariinskyi Palace
-    const onSummit = wx >= 50.5 && wx <= 91.5 && wz >= -354.0 && wz <= -246.5;
-    const onRampCorridor = wx >= 34.5 && wx <= 52.0 && wz >= -292.2 && wz <= -277.8;
-    const lt = THREE.MathUtils.clamp((wx - 32.2) / 19.8, 0, 1);
-    const rampY = lt * lt * (3 - 2 * lt) * 18.0 - 0.14;
-
-    let h: number;
-    if (onSummit) {
-      h = 17.84;
-    } else if (onRampCorridor) {
-      h = rampY;
-    } else {
-      const slopeMask = wRamp * eDrop * nDrop * sDrop;
-      const dnieperShoreFade = THREE.MathUtils.smoothstep(wx, 95.0, 115.0);
-      const undulation = Math.sin(wx * 0.16 + wz * 0.14) * 0.75 * Math.min(1, slopeMask * 2.2);
-      h = slopeMask * 17.8 + undulation - dnieperShoreFade * 2.15;
-    }
-    lavPos.setY(i, Math.max(-2.15, h));
+    lavPos.setY(i, getLavraHillHeightAt(wx, wz));
   }
   lavraHillGeo.computeVertexNormals();
   const lavraHillMesh = new THREE.Mesh(lavraHillGeo, hillSnowMat);

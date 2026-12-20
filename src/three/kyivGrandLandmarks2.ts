@@ -1715,12 +1715,12 @@ export function buildKyivGrandLandmarks2(params: GrandLandmarks2Params): GrandLa
   const ocSnowPad = new THREE.Mesh(track(new THREE.BoxGeometry(156, 0.6, 200)), mats.snowMat);
   ocSnowPad.position.set(-72, -0.35, -650);
   ocSnowPad.receiveShadow = true;
-  const blvdEast = new THREE.Mesh(track(new THREE.BoxGeometry(46, 0.16, 14)), asphaltMat);
-  blvdEast.position.set(-40, 0.06, -544); // top 0.14
-  const blvdSouth = new THREE.Mesh(track(new THREE.BoxGeometry(14, 0.16, 128)), asphaltMat);
-  blvdSouth.position.set(-60, 0.04, -604); // top 0.12
-  const blvdWalkW = new THREE.Mesh(track(new THREE.BoxGeometry(4.2, 0.18, 128)), plazaOffsetMat);
-  blvdWalkW.position.set(-69.2, 0.07, -604);
+  const blvdEast = new THREE.Mesh(track(new THREE.BoxGeometry(40, 0.16, 14)), asphaltMat);
+  blvdEast.position.set(-44, 0.06, -544); // x: -64..-24 joins x=-40 avenue & Demiivska metro plaza cleanly
+  const blvdSouth = new THREE.Mesh(track(new THREE.BoxGeometry(14, 0.16, 104)), asphaltMat);
+  blvdSouth.position.set(-60, 0.04, -592); // z: -644..-540 joins blvdEast & z=-638 bypass link cleanly
+  const blvdWalkW = new THREE.Mesh(track(new THREE.BoxGeometry(4.2, 0.18, 104)), plazaOffsetMat);
+  blvdWalkW.position.set(-69.2, 0.07, -592);
   const blvdWalkE = blvdWalkW.clone();
   blvdWalkE.position.x = -50.8;
   grp.add(ocSnowPad, blvdEast, blvdSouth, blvdWalkW, blvdWalkE);

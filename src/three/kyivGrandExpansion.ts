@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { KyivTextureLibrary } from './textures';
-import { venetianBridgeHeightAt, type BoxCollider } from './worldTerrain';
+import { getLavraHillHeightAt, venetianBridgeHeightAt, type BoxCollider } from './worldTerrain';
 import type { ShopZone } from './kyivLandmarks';
 import type { BenchSpot, SharedArchitectureMats } from './maidanAndAndriivskyi';
 import { createNpcPerson } from './faceBuilder';
@@ -125,10 +125,10 @@ export function buildKyivGrandExpansion(
 
   const addSnowyPine = (parent: THREE.Group, px: number, py: number, pz: number, scale = 1.0) => {
     const tr = new THREE.Mesh(
-      track(new THREE.CylinderGeometry(0.15 * scale, 0.22 * scale, 1.7 * scale, 6)),
+      track(new THREE.CylinderGeometry(0.15 * scale, 0.25 * scale, 2.7 * scale, 6)),
       trunkMat,
     );
-    tr.position.set(px, py + 0.85 * scale, pz);
+    tr.position.set(px, py + 0.35 * scale, pz);
     const c1 = new THREE.Mesh(
       track(new THREE.ConeGeometry(1.35 * scale, 2.7 * scale, 8)),
       pineGreenMat,
@@ -1453,20 +1453,20 @@ export function buildKyivGrandExpansion(
   addLanternPost(lavraGrp, 68, 18, -322, 24);
   addLanternPost(lavraGrp, 86, 18, -326, 24);
 
-  // 26 Snowy Pines across Lavra Summit Park & Slopes
+  // 26 Snowy Pines across Lavra Summit Park & Slopes (strictly grounded to Pechersk hillside mesh)
   [
     // Summit park framing
-    [53, 18, -279, 1.05], [75, 18, -281, 1.1], [86, 18, -286, 1.0],
-    [87, 18, -298, 1.15], [87, 18, -312, 1.05], [53, 18, -334, 1.1],
-    [54, 18, -346, 1.15], [64, 18, -354, 1.2], [88, 18, -353, 1.1],
-    [76, 18, -355, 1.05], [55, 18, -292, 0.95], [74, 18, -306, 1.0],
-    // Pechersk hillsides & Dnieper slopes (organic snow slopes!)
-    [45, 10.5, -298, 1.05], [43, 8.2, -312, 1.1], [46, 12.0, -326, 1.15],
-    [44, 9.0, -342, 1.05], [47, 13.0, -356, 1.1], [42, 7.5, -273, 1.0],
-    [98, 10.5, -288, 1.1], [100, 9.0, -304, 1.15], [97, 11.5, -320, 1.05],
-    [99, 9.5, -338, 1.1], [96, 12.0, -352, 1.15], [60, 11.0, -365, 1.1],
-    [74, 10.5, -366, 1.15], [86, 11.0, -364, 1.05],
-  ].forEach(([px, py, pz, sc]) => addSnowyPine(lavraGrp, px, py, pz, sc));
+    [53, -279, 1.05], [75, -281, 1.1], [86, -286, 1.0],
+    [87, -298, 1.15], [87, -312, 1.05], [53, -334, 1.1],
+    [54, -346, 1.15], [64, -354, 1.2], [88, -353, 1.1],
+    [76, -353.5, 1.05], [55, -292, 0.95], [74, -306, 1.0],
+    // Pechersk hillsides & Dnieper slopes (nudged clear of ice shore & grounded via getLavraHillHeightAt)
+    [45, -298, 1.05], [43, -312, 1.1], [46, -326, 1.15],
+    [44, -342, 1.05], [47, -356, 1.1], [42, -273, 1.0],
+    [95.0, -288, 1.1], [95.8, -304, 1.15], [94.8, -320, 1.05],
+    [95.4, -338, 1.1], [94.6, -350, 1.15], [60, -359.5, 1.1],
+    [74, -359.8, 1.15], [85, -358.8, 1.05],
+  ].forEach(([px, pz, sc]) => addSnowyPine(lavraGrp, px, getLavraHillHeightAt(px, pz) - 0.12, pz, sc));
 
   // =========================================================================
   // 6B. МАРІЇНСЬКИЙ ПАЛАЦ ТА ПАЛАЦОВИЙ ПАРК (x: 54..90, y: 18, z: -274..-246)
@@ -1531,11 +1531,11 @@ export function buildKyivGrandExpansion(
   addParkBenchMesh(lavraGrp, 69, 18, -268, 0);
   addParkBenchMesh(lavraGrp, 83, 18, -268, 0);
   [
-    [54, 18, -250, 1.0],
-    [56, 18, -260, 1.05],
-    [88, 18, -266, 1.05],
-    [89, 18, -249, 1.0],
-  ].forEach(([px, py, pz, sc]) => addSnowyPine(lavraGrp, px, py, pz, sc));
+    [54, -250, 1.0],
+    [56, -260, 1.05],
+    [88, -266, 1.05],
+    [89, -249, 1.0],
+  ].forEach(([px, pz, sc]) => addSnowyPine(lavraGrp, px, getLavraHillHeightAt(px, pz) - 0.12, pz, sc));
   registerLight(76, 18 + 5.5, -260, 0xfef08a, 2.6, 32, 1.3, 1.8);
 
   // Mariinskyi Park Pavilion Cafe at (87, 18, -271)

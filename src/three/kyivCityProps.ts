@@ -145,8 +145,8 @@ export function buildKyivCityProps(params: CityPropsParams): CityPropsHandle {
     [-35.0, 0.0, -288, Math.PI * 0.5, 0.4, false],
     [18.5, 0.0, -296, 0, 0.9, true],
     // Podil / Kontraktova / Poshtova
-    [18.5, 0.0, 160, 0, 0.15, true],
-    [-11.0, 0.0, 160, Math.PI, 0.65, false],
+    [18.5, 0.0, 154.0, 0, 0.15, true],
+    [-11.0, 0.0, 166.0, Math.PI, 0.65, false],
     [34.0, 0.0, 24, Math.PI, 0.35, false],
     // Vokzalna Plaza
     [-188.0, 0.0, -162, Math.PI * 0.5, 0.2, false],
@@ -156,7 +156,7 @@ export function buildKyivCityProps(params: CityPropsParams): CityPropsHandle {
     // Obolon / Natalka Avenue
     [38.0, 0.0, 462, 0, 0.3, false],
     // Botanical <-> TEC-5 Avenue
-    [258.0, 0.14, -536, Math.PI * 0.5, 0.6, true],
+    [258.0, 0.14, -528.5, Math.PI * 0.5, 0.6, true],
   ];
   lightSpecs.forEach(([x, y, z, rot, ph, cw]) => addTrafficLight(x, y, z, rot, ph, cw));
 
@@ -199,26 +199,32 @@ export function buildKyivCityProps(params: CityPropsParams): CityPropsHandle {
   // =========================================================================
   // 3. CITY-WIDE GREENERY, TREES, PLANTERS, BENCHES & WORKING STREETLAMPS
   // =========================================================================
-  // Khreshchatyk & Maidan pedestrian green boulevard
-  [-120, -165, -195, -225, -260].forEach((z, idx) => {
+  // Khreshchatyk & Maidan pedestrian green boulevard (clear of z=-112, z=-152, z=-246 roads)
+  [-128, -165, -195, -225, -260].forEach((z, idx) => {
     addPlanter(14.5, 0.0, z, Math.PI * 0.5);
     addBench(11.5, 0.0, z + 6, Math.PI * 0.5);
     addLamp(16.2, 0.0, z - 8, 28);
     if (idx % 2 === 0) addPine(8.5, 0.0, z + 2, 1.15);
   });
 
-  // Podil & Kontraktova square cozy winter grove
-  [65, 102, 140, 178, 212].forEach((z) => {
-    addPlanter(14.0, 0.0, z, Math.PI * 0.5);
-    addBench(10.5, 0.0, z + 5, Math.PI * 0.5);
-    addLamp(15.5, 0.0, z - 6, 26);
-    addPine(6.8, 0.0, z - 2, 1.05);
+  // Podil & Kontraktova square cozy winter grove (clear of EW roads, Podil houses & gas station!)
+  [
+    { z: 65, pz: 63.0, bz: 65.5, lz: 67.5, tz: 62.0 },
+    { z: 102, pz: 102.0, bz: 107.0, lz: 96.0, tz: 100.0 },
+    { z: 113, pz: 112.0, bz: 115.5, lz: 116.5, tz: 110.0 },
+    { z: 185, pz: 184.0, bz: 186.0, lz: 182.0, tz: 187.0 },
+    { z: 207, pz: 207.0, bz: 209.5, lz: 206.0, tz: 208.0 },
+  ].forEach(({ pz, bz, lz, tz }) => {
+    addPlanter(14.0, 0.0, pz, Math.PI * 0.5);
+    addBench(10.5, 0.0, bz, Math.PI * 0.5);
+    addLamp(15.5, 0.0, lz, 26);
+    addPine(6.8, 0.0, tz, 1.05);
   });
 
-  // Poshtova River Promenade bollards & planters
-  [-24, 0, 26, 52].forEach((z) => {
-    addBollard(32.5, 0.0, z);
-    addBench(28.5, 0.0, z + 6, -Math.PI * 0.5);
+  // Poshtova River Promenade bollards & benches (strictly on sidewalk x=33.15..33.6, clear of Naberezhna road x=22.75..32.25 and wall x=34.5!)
+  [-24, 0, 26, 44].forEach((z) => {
+    addBollard(33.15, 0.0, z);
+    addBench(33.6, 0.0, z + 3, -Math.PI * 0.5);
   });
 
   // National Opera Square greenery & benches
@@ -265,17 +271,17 @@ export function buildKyivCityProps(params: CityPropsParams): CityPropsHandle {
     addBollard(-53.0, 0.14, bz + 4);
     addBollard(-67.0, 0.14, bz + 4);
   });
-  // Ocean Plaza outdoor plaza greenery corners
+  // Ocean Plaza outdoor plaza greenery corners (clear of x=-60 boulevard!)
   addPlanter(-96, 0.14, -648, 0);
   addPlanter(-68, 0.14, -648, 0);
-  addPine(-60, 0.14, -654, 1.4);
+  addPine(-46, 0.14, -654, 1.4);
   addPine(-108, 0.14, -646, 1.35);
 
-  // Botanical Garden <-> TEC-5 extra cozy benches, bollards & winter shrubs
+  // Botanical Garden <-> TEC-5 extra cozy benches, bollards & winter shrubs (north sidewalk, clear of z=-536 road)
   [214, 232, 266, 284].forEach((tx) => {
-    addPlanter(tx, 0.14, -534.5, 0);
-    addBench(tx + 4, 0.14, -533.0, 0);
-    addBollard(tx - 2, 0.14, -537.0);
+    addPlanter(tx, 0.14, -527.5, 0);
+    addBench(tx + 4, 0.14, -525.8, 0);
+    addBollard(tx - 2, 0.14, -528.8);
   });
 
   // Obolon / Park Natalka promenade greenery & warm lamps

@@ -534,8 +534,8 @@ export function buildKyivNewPlaces(ctx: NewPlacesSharedContext): NewPlacesHandle
   const obolonProm = new THREE.Mesh(track(new THREE.BoxGeometry(16, 0.14, 114)), obPromMat);
   obolonProm.position.set(42, 0.07, 514); // x: 34..50
   obolonProm.receiveShadow = true;
-  const obolonRoad = new THREE.Mesh(track(new THREE.BoxGeometry(12, 0.12, 112)), obRoadMat);
-  obolonRoad.position.set(58, 0.06, 514); // x: 52..64
+  const obolonRoad = new THREE.Mesh(track(new THREE.BoxGeometry(12, 0.12, 124)), obRoadMat);
+  obolonRoad.position.set(58, 0.06, 508); // x: 52..64, z: 446..570 (meets z=446 avenue seamlessly!)
   obolonRoad.receiveShadow = true;
   // Cross-walk starts strictly east of obolonRoad (x: 64.2..124) — zero overlap Z-fighting!
   const parkWalk = new THREE.Mesh(track(new THREE.BoxGeometry(59.8, 0.13, 9.0)), obPromMat);
@@ -868,9 +868,9 @@ export function buildKyivNewPlaces(ctx: NewPlacesSharedContext): NewPlacesHandle
   });
 
   // =========================================================================
-  // 2. КАРАОКЕ & БІЛЬЯРД НА ПОДОЛІ — FULL LUXURY INTERIOR (x: -76..-52, z: 294..316)
+  // 2. КАРАОКЕ & БІЛЬЯРД НА ПОДОЛІ — FULL LUXURY INTERIOR (x: -106..-82, z: 294..316)
   // =========================================================================
-  const karaokeCenter = { x: -64, z: 305 };
+  const karaokeCenter = { x: -94, z: 305 };
   const kFloor = new THREE.Mesh(track(new THREE.BoxGeometry(24, 0.25, 22)), mats.marbleFloorMat);
   kFloor.position.set(karaokeCenter.x, 0.12, karaokeCenter.z);
   const kWallBack = new THREE.Mesh(track(new THREE.BoxGeometry(0.6, 5.6, 22)), mats.brickMat);
@@ -889,28 +889,28 @@ export function buildKyivNewPlaces(ctx: NewPlacesSharedContext): NewPlacesHandle
 
   // Karaoke Stage, Big Lyrics Screen, Speakers, Mic & Disco Ball
   const kStage = new THREE.Mesh(track(new THREE.BoxGeometry(5.5, 0.55, 9.2)), mats.darkIronMat);
-  kStage.position.set(-71.5, 0.42, 305);
+  kStage.position.set(-101.5, 0.42, 305);
   const kStageRim = new THREE.Mesh(track(new THREE.BoxGeometry(5.6, 0.12, 9.4)), neonPinkMat);
-  kStageRim.position.set(-71.5, 0.72, 305);
+  kStageRim.position.set(-101.5, 0.72, 305);
   const kLyricsScreen = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.25, 2.6, 6.2)),
     makeSignMat('♪ ЧЕРВОНА РУТА ♪', 'Співай разом з нами!', '#0f172a', '#fde68a', '#f472b6', 0.9),
   );
-  kLyricsScreen.position.set(-75.2, 3.0, 305);
+  kLyricsScreen.position.set(-105.2, 3.0, 305);
   const micPole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.04, 0.05, 1.6, 6)), metroSilverMat);
-  micPole.position.set(-70.0, 1.5, 305);
+  micPole.position.set(-100.0, 1.5, 305);
   const micHead = new THREE.Mesh(track(new THREE.SphereGeometry(0.11, 8, 6)), neonCyanMat);
-  micHead.position.set(-70.0, 2.35, 305);
+  micHead.position.set(-100.0, 2.35, 305);
   [-3.8, 3.8].forEach((sz) => {
     const spk = new THREE.Mesh(track(new THREE.BoxGeometry(1.0, 1.8, 1.0)), leatherDarkMat);
-    spk.position.set(-73.5, 1.6, 305 + sz);
+    spk.position.set(-103.5, 1.6, 305 + sz);
     const woofer = new THREE.Mesh(track(new THREE.CylinderGeometry(0.28, 0.28, 0.1, 12)), neonCyanMat);
     woofer.rotation.z = Math.PI * 0.5;
-    woofer.position.set(-72.95, 1.5, 305 + sz);
+    woofer.position.set(-102.95, 1.5, 305 + sz);
     grp.add(spk, woofer);
   });
   const discoBall = new THREE.Mesh(track(new THREE.SphereGeometry(0.6, 16, 12)), metroSilverMat);
-  discoBall.position.set(-64, 4.8, 305);
+  discoBall.position.set(-94, 4.8, 305);
 
   // Two Emerald Billiard Tables + Cue Rack
   const billiardBalls: THREE.Mesh[] = [];
@@ -933,11 +933,11 @@ export function buildKyivNewPlaces(ctx: NewPlacesSharedContext): NewPlacesHandle
       grp.add(ball);
     });
   };
-  makeBilliardTable(-60, 310.5, true);
-  makeBilliardTable(-60, 304.0, false);
+  makeBilliardTable(-90, 310.5, true);
+  makeBilliardTable(-90, 304.0, false);
 
   // Plush Red Velvet Booths & Cocktail Tables
-  [-68, -62].forEach((bx) => {
+  [-98, -92].forEach((bx) => {
     const sofa = new THREE.Mesh(track(new THREE.BoxGeometry(3.2, 1.0, 1.1)), velvetRedMat);
     sofa.position.set(bx, 0.6, 297.2);
     const tbl = new THREE.Mesh(track(new THREE.BoxGeometry(2.0, 0.62, 1.0)), mats.warmWoodMat);
@@ -947,28 +947,28 @@ export function buildKyivNewPlaces(ctx: NewPlacesSharedContext): NewPlacesHandle
 
   // Illuminated Bar Counter, Bar Stools & Glowing Bottle Shelf
   const kBar = new THREE.Mesh(track(new THREE.BoxGeometry(6.4, 1.1, 1.5)), mats.warmWoodMat);
-  kBar.position.set(-59, 0.65, 297.5);
+  kBar.position.set(-89, 0.65, 297.5);
   const kShelf = new THREE.Mesh(track(new THREE.BoxGeometry(5.6, 2.2, 0.35)), mats.darkIronMat);
-  kShelf.position.set(-59, 2.2, 295.4);
+  kShelf.position.set(-89, 2.2, 295.4);
   [-2.0, -1.0, 0, 1.0, 2.0].forEach((ox, idx) => {
     const stool = new THREE.Mesh(track(new THREE.CylinderGeometry(0.28, 0.22, 0.72, 10)), leatherDarkMat);
-    stool.position.set(-59 + ox, 0.48, 298.8);
+    stool.position.set(-89 + ox, 0.48, 298.8);
     const bottle = new THREE.Mesh(
       track(new THREE.CylinderGeometry(0.08, 0.1, 0.38, 6)),
       idx % 2 === 0 ? neonCyanMat : neonGoldMat,
     );
-    bottle.position.set(-59 + ox, 2.1, 295.6);
+    bottle.position.set(-89 + ox, 2.1, 295.6);
     grp.add(stool, bottle);
   });
 
   grp.add(kFloor, kWallBack, kWallN, kWallS, kRoof, kSign, kStage, kStageRim, kLyricsScreen, micPole, micHead, discoBall, kBar, kShelf);
-  registerLight(-64, 4.4, 305, 0xf472b6, 3.4, 26, 1.3, 0.4);
-  registerLight(-59, 3.8, 309, 0x38bdf8, 2.6, 20, 1.3, 1.6);
+  registerLight(-94, 4.4, 305, 0xf472b6, 3.4, 26, 1.3, 0.4);
+  registerLight(-89, 3.8, 309, 0x38bdf8, 2.6, 20, 1.3, 1.6);
   colliders.push(
-    { minX: -76.2, maxX: -75.0, minZ: 294, maxZ: 316 },
-    { minX: -76.2, maxX: -52.0, minZ: 315.2, maxZ: 316.4 },
-    { minX: -76.2, maxX: -52.0, minZ: 293.6, maxZ: 294.8 },
-    { minX: -62.5, maxX: -57.5, minZ: 309.1, maxZ: 311.9 },
+    { minX: -106.2, maxX: -105.0, minZ: 294, maxZ: 316 },
+    { minX: -106.2, maxX: -82.0, minZ: 315.2, maxZ: 316.4 },
+    { minX: -106.2, maxX: -82.0, minZ: 293.6, maxZ: 294.8 },
+    { minX: -92.5, maxX: -87.5, minZ: 309.1, maxZ: 311.9 },
   );
 
   buildStation({
@@ -2155,8 +2155,8 @@ export function buildKyivNewPlaces(ctx: NewPlacesSharedContext): NewPlacesHandle
       burnerFlame.visible = burnerActive;
     },
     getBalloonPadPos: () => [balloonPadPos[0], balloonPadPos[1], balloonPadPos[2]],
-    isNearKaraoke: (pos) => Math.hypot(pos.x - (-70.0), pos.z - 305.0) < 5.0 && pos.y < 4.0,
-    isNearBilliard: (pos) => Math.hypot(pos.x - (-60.0), pos.z - 310.5) < 4.5 && pos.y < 4.0,
+    isNearKaraoke: (pos) => Math.hypot(pos.x - (-100.0), pos.z - 305.0) < 5.0 && pos.y < 4.0,
+    isNearBilliard: (pos) => Math.hypot(pos.x - (-90.0), pos.z - 310.5) < 4.5 && pos.y < 4.0,
     triggerBilliardBreak: () => {
       billiardAnimTimer = 1.4;
     },

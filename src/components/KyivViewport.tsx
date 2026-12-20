@@ -29,6 +29,7 @@ import { buildTrafficAndService } from '../three/kyivTrafficAndService';
 import { buildDroneShowAndMurals } from '../three/kyivDroneAndMurals';
 import { buildKyivRollerCoaster } from '../three/kyivRollerCoaster';
 import { buildKyivExtraFlora } from '../three/kyivExtraFlora';
+import { createKyivLivingCityUpgrade } from '../three/kyivLivingCityUpgrade';
 import { createMultiplayer3D } from '../three/multiplayerAvatars';
 import { mpClient, type DroneShowShape } from '../multiplayer/mpClient';
 import { kyivLiveAudio, MUSICIAN_TRACKS, CLUB_DJ_TRACKS } from '../audio/kyivLiveAudio';
@@ -666,6 +667,7 @@ export function KyivViewport({
     const droneMurals = buildDroneShowAndMurals(scene);
     const rollerCoaster = buildKyivRollerCoaster(scene);
     const extraFlora = buildKyivExtraFlora(scene);
+    const livingCity = createKyivLivingCityUpgrade(scene, textures);
     const mp3d = createMultiplayer3D(scene);
 
     let clubMusicOn = true;
@@ -5126,9 +5128,10 @@ export function KyivViewport({
         const turn = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
         const up = (keys['Space'] || keys['KeyQ'] ? 1 : 0) - (keys['ShiftLeft'] || keys['ShiftRight'] || keys['KeyZ'] ? 1 : 0);
         balloonYaw += turn * 1.1 * dt;
-        balloonX -= Math.sin(balloonYaw) * fwd * 14.0 * dt;
-        balloonZ -= Math.cos(balloonYaw) * fwd * 14.0 * dt;
-        balloonY = THREE.MathUtils.clamp(balloonY + up * 9.0 * dt, 0.25, 118.0);
+        balloonX = THREE.MathUtils.clamp(balloonX - Math.sin(balloonYaw) * fwd * 14.0 * dt, -560, 560);
+        balloonZ = THREE.MathUtils.clamp(balloonZ - Math.cos(balloonYaw) * fwd * 14.0 * dt, -960, 680);
+        const minBalloonY = Math.max(0.25, groundHeightAt(balloonX, balloonZ, balloonY) + 0.25);
+        balloonY = THREE.MathUtils.clamp(balloonY + up * 9.0 * dt, minBalloonY, 165.0);
         landmarks.newPlaces.setBalloonTransform(balloonX, balloonY, balloonZ, balloonYaw, up >= 0);
         playerPos.set(balloonX, balloonY + 1.15, balloonZ);
         yaw = balloonYaw;
@@ -5275,10 +5278,10 @@ export function KyivViewport({
         const fz = -Math.cos(yaw);
         const rx = Math.cos(yaw);
         const rz = -Math.sin(yaw);
-        dronePos.x = THREE.MathUtils.clamp(dronePos.x + (fx * forwardIn + rx * strafeIn) * droneSpeed * dt, -410, 410);
-        dronePos.z = THREE.MathUtils.clamp(dronePos.z + (fz * forwardIn + rz * strafeIn) * droneSpeed * dt, -440, 585);
+        dronePos.x = THREE.MathUtils.clamp(dronePos.x + (fx * forwardIn + rx * strafeIn) * droneSpeed * dt, -560, 560);
+        dronePos.z = THREE.MathUtils.clamp(dronePos.z + (fz * forwardIn + rz * strafeIn) * droneSpeed * dt, -960, 680);
         const minDroneY = groundHeightAt(dronePos.x, dronePos.z, dronePos.y) + 1.5;
-        dronePos.y = THREE.MathUtils.clamp(dronePos.y + ascendInput * 18.0 * dt, minDroneY, 190);
+        dronePos.y = THREE.MathUtils.clamp(dronePos.y + ascendInput * 18.0 * dt, minDroneY, 240);
         avatar.group.visible = true;
         avatar.group.position.copy(playerPos);
         avatar.updateWalkAnimation(dt, 0, yaw, false, false, false, false, false, false, false, false, false, false, false, 'none');
@@ -5821,9 +5824,21 @@ export function KyivViewport({
       impacts.update(dt);
 
       // 4b. Animated Landmarks & NPC Traffic / Pedestrians
-      landmarks.newPlaces.setFireworksNightMode(tod === 'dusk' || tod === 'night');
+      const isNightOrDuskNow = tod === 'dusk' || tod === 'night';
+      landmarks.newPlaces.setFireworksNightMode(isNightOrDuskNow);
       landmarks.updateAnimatedLandmarks(dt, playerPos, isDay);
-      population.update(dt, playerPos, car.position);
+      population.update(
+        dt,
+        playerPos,
+        car.position,
+        elapsedTotal,
+        isNightOrDuskNow,
+        () => ambientAudio.playCarHorn(),
+      );
+      const honkingNow = Boolean(keys['KeyH']);
+      if (isDrivingCar && honkingNow) {
+        ambientAudio.playCarHorn();
+      }
 
       // 4b2. Living Expansion (pigeons, breath vapor, ЖК «Веселка» residents, dog «Снежок», football, gifts, Santa sleigh, night events)
       living.update(
@@ -5833,7 +5848,7 @@ export function KyivViewport({
         yaw,
         isDrivingCar ? Math.abs(car.speed) : walkSpeed,
         nastya.position,
-        tod === 'dusk' || tod === 'night',
+        isNightOrDuskNow,
         weatherMode === 'blizzard',
         elevatorMoving || jkLiftMoving || outskirtsLiftMoving || nastyaLiftMoving || tvTowerLiftMoving,
         {
@@ -5849,6 +5864,20 @@ export function KyivViewport({
             showToast('Охранник КПП: «Добро пожаловать в ЖК «Веселка», Никита!»', 3.0);
           },
         },
+      );
+      livingCity.update(
+        dt,
+        elapsedTotal,
+        playerPos,
+        yaw,
+        isDrivingCar ? 0 : walkSpeed,
+        car.position,
+        car.heading,
+        car.speed,
+        isDrivingCar,
+        isNightOrDuskNow,
+        () => ambientAudio.playSoftGuitarChord(),
+        honkingNow,
       );
 
       // 4b3. Night Club, Snowplows, Street Musicians, Traffic/Service, Drone Show, Murals & Multiplayer sync
@@ -6882,6 +6911,7 @@ export function KyivViewport({
       unsubMpDrone();
       unsubMpGraf();
       mp3d.dispose();
+      livingCity.dispose();
       extraFlora.dispose();
       rollerCoaster.dispose();
       droneMurals.dispose();

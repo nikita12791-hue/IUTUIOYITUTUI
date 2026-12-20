@@ -102,25 +102,33 @@ export function buildOsokorkySovietDistrict(opts: OsokorkyOpts): OsokorkyHandle 
   const cherryCarMat = makeMat({ color: 0x9f1239, roughness: 0.35, metalness: 0.5 });
 
   // Ground bed covering entire expanded Left Bank Osokorky/Pozniaky (x: 224..448, z: -510..-286)
-  const leftGround = new THREE.Mesh(track(new THREE.BoxGeometry(226, 1.0, 226)), mats.snowMat);
-  leftGround.position.set(336, -0.5, -398);
+  const leftGround = new THREE.Mesh(track(new THREE.BoxGeometry(250, 1.0, 232)), mats.snowMat);
+  leftGround.position.set(347, -0.5, -396);
   leftGround.receiveShadow = true;
   grp.add(leftGround);
 
-  // Waterfront Embankment Promenade & Main Roads (staggered Y to prevent Z-fighting)
+  // Waterfront Embankment Promenade & Closed Ring Road Network (zero dangling stubs!)
   const prom = new THREE.Mesh(track(new THREE.BoxGeometry(16, 0.16, 218)), mats.plazaMat);
   prom.position.set(234, 0.08, -398); // top 0.16
-  const mainAve = new THREE.Mesh(track(new THREE.BoxGeometry(212, 0.13, 16)), asphaltMat);
-  mainAve.position.set(334, 0.07, -378); // top 0.135
-  const northSt = new THREE.Mesh(track(new THREE.BoxGeometry(190, 0.11, 10)), asphaltMat);
-  northSt.position.set(345, 0.04, -330); // top 0.095
-  const southSt = new THREE.Mesh(track(new THREE.BoxGeometry(190, 0.11, 10)), asphaltMat);
-  southSt.position.set(345, 0.04, -432); // top 0.095
-  const crossRoad1 = new THREE.Mesh(track(new THREE.BoxGeometry(10, 0.12, 200)), asphaltMat);
-  crossRoad1.position.set(300, 0.055, -398); // top 0.115
-  const crossRoad2 = new THREE.Mesh(track(new THREE.BoxGeometry(10, 0.12, 200)), asphaltMat);
-  crossRoad2.position.set(370, 0.055, -398); // top 0.115
-  grp.add(prom, mainAve, northSt, southSt, crossRoad1, crossRoad2);
+  const mainAve = new THREE.Mesh(track(new THREE.BoxGeometry(232, 0.13, 16)), asphaltMat);
+  mainAve.position.set(344, 0.07, -378); // x: 228..460, top 0.135
+  const northSt = new THREE.Mesh(track(new THREE.BoxGeometry(218, 0.11, 10)), asphaltMat);
+  northSt.position.set(351, 0.04, -330); // x: 242..460, top 0.095
+  const southSt = new THREE.Mesh(track(new THREE.BoxGeometry(218, 0.11, 10)), asphaltMat);
+  southSt.position.set(351, 0.04, -432); // x: 242..460, top 0.095
+  const westRing = new THREE.Mesh(track(new THREE.BoxGeometry(9.5, 0.115, 112)), asphaltMat);
+  westRing.position.set(246, 0.048, -381); // z: -437..-325 closing west waterfront ends
+  const eastRing = new THREE.Mesh(track(new THREE.BoxGeometry(10, 0.125, 112)), asphaltMat);
+  eastRing.position.set(456, 0.056, -381); // z: -437..-325 closing east ends clear of all blocks
+  const northRim = new THREE.Mesh(track(new THREE.BoxGeometry(80, 0.115, 10)), asphaltMat);
+  northRim.position.set(335, 0.048, -289); // x: 295..375 clear of row 0 & joining Comfort Town link (x=300)
+  const southRim = new THREE.Mesh(track(new THREE.BoxGeometry(80, 0.115, 10)), asphaltMat);
+  southRim.position.set(335, 0.048, -501); // x: 295..375 clear of row 4
+  const crossRoad1 = new THREE.Mesh(track(new THREE.BoxGeometry(10, 0.12, 222)), asphaltMat);
+  crossRoad1.position.set(300, 0.055, -395); // z: -506..-284
+  const crossRoad2 = new THREE.Mesh(track(new THREE.BoxGeometry(10, 0.12, 222)), asphaltMat);
+  crossRoad2.position.set(370, 0.055, -395); // z: -506..-284
+  grp.add(prom, mainAve, northSt, southSt, westRing, eastRing, northRim, southRim, crossRoad1, crossRoad2);
 
   // District Entry Sign
   const osoSign = new THREE.Mesh(

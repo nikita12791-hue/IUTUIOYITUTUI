@@ -1569,11 +1569,11 @@ export function buildKyivAerialAndNewDistricts(
         const fx = -Math.sin(heliYaw);
         const fz = -Math.cos(heliYaw);
         const windDrift = blizzard ? Math.sin(performance.now() * 0.002) * 2.5 : 0;
-        heliPos.x = THREE.MathUtils.clamp(heliPos.x + (fx * heliVelForward + windDrift) * dt, -310, 270);
-        heliPos.z = THREE.MathUtils.clamp(heliPos.z + fz * heliVelForward * dt, -430, 575);
+        heliPos.x = THREE.MathUtils.clamp(heliPos.x + (fx * heliVelForward + windDrift) * dt, -560, 560);
+        heliPos.z = THREE.MathUtils.clamp(heliPos.z + fz * heliVelForward * dt, -960, 680);
 
         const minFloor = Math.max(0.14, groundHeightAt(heliPos.x, heliPos.z, heliPos.y) + 0.14);
-        heliPos.y = THREE.MathUtils.clamp(heliPos.y + heliVelVertical * dt, minFloor, 145);
+        heliPos.y = THREE.MathUtils.clamp(heliPos.y + heliVelVertical * dt, minFloor, 210);
 
         // Tilt pitch & bank realistically during flight
         const targetPitch = -heliVelForward * 0.011;
